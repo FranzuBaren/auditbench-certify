@@ -1,0 +1,698 @@
+{
+  "settings": {
+    "n_eval": 200,
+    "alpha": 0.05,
+    "j_min": 0.1,
+    "trials": 2000
+  },
+  "cells": [
+    {
+      "pi_true": 0.05,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.771,
+        "mean_width": 0.0797
+      },
+      "bootstrap": {
+        "coverage": 0.8683,
+        "mean_width": 0.0993
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.1743
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.875,
+        "mean_width": 0.1222
+      },
+      "bootstrap": {
+        "coverage": 0.93,
+        "mean_width": 0.1587
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.3151
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.891,
+        "mean_width": 0.1598
+      },
+      "bootstrap": {
+        "coverage": 0.9217,
+        "mean_width": 0.1959
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.4767
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.874,
+        "mean_width": 0.1623
+      },
+      "bootstrap": {
+        "coverage": 0.96,
+        "mean_width": 0.2194
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.4972
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.757,
+        "mean_width": 0.1357
+      },
+      "bootstrap": {
+        "coverage": 0.9033,
+        "mean_width": 0.2019
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.3497
+      }
+    },
+    {
+      "pi_true": 0.05,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.883,
+        "mean_width": 0.084
+      },
+      "bootstrap": {
+        "coverage": 0.935,
+        "mean_width": 0.0941
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.1559
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9235,
+        "mean_width": 0.1216
+      },
+      "bootstrap": {
+        "coverage": 0.9333,
+        "mean_width": 0.1348
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.2636
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9365,
+        "mean_width": 0.1592
+      },
+      "bootstrap": {
+        "coverage": 0.9433,
+        "mean_width": 0.1706
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.3435
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9265,
+        "mean_width": 0.1615
+      },
+      "bootstrap": {
+        "coverage": 0.9517,
+        "mean_width": 0.1817
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.3635
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.877,
+        "mean_width": 0.1383
+      },
+      "bootstrap": {
+        "coverage": 0.955,
+        "mean_width": 0.1736
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.3027
+      }
+    },
+    {
+      "pi_true": 0.05,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.934,
+        "mean_width": 0.0853
+      },
+      "bootstrap": {
+        "coverage": 0.95,
+        "mean_width": 0.0865
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.1412
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.952,
+        "mean_width": 0.1216
+      },
+      "bootstrap": {
+        "coverage": 0.9383,
+        "mean_width": 0.1233
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.2207
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9465,
+        "mean_width": 0.159
+      },
+      "bootstrap": {
+        "coverage": 0.93,
+        "mean_width": 0.1603
+      },
+      "conservative": {
+        "coverage": 0.999,
+        "mean_width": 0.28
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9405,
+        "mean_width": 0.1612
+      },
+      "bootstrap": {
+        "coverage": 0.935,
+        "mean_width": 0.1657
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.2931
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.9,
+      "sp_true": 0.97,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.932,
+        "mean_width": 0.1386
+      },
+      "bootstrap": {
+        "coverage": 0.9417,
+        "mean_width": 0.1509
+      },
+      "conservative": {
+        "coverage": 0.999,
+        "mean_width": 0.2629
+      }
+    },
+    {
+      "pi_true": 0.05,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.016,
+      "refusal_rate_cons": 0.0805,
+      "plug_in": {
+        "coverage": 0.7637,
+        "mean_width": 0.1029
+      },
+      "bootstrap": {
+        "coverage": 0.8983,
+        "mean_width": 0.1236
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.2626
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0215,
+      "refusal_rate_cons": 0.0885,
+      "plug_in": {
+        "coverage": 0.8539,
+        "mean_width": 0.1655
+      },
+      "bootstrap": {
+        "coverage": 0.9167,
+        "mean_width": 0.2255
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.4561
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.02,
+      "refusal_rate_cons": 0.084,
+      "plug_in": {
+        "coverage": 0.8224,
+        "mean_width": 0.2315
+      },
+      "bootstrap": {
+        "coverage": 0.9367,
+        "mean_width": 0.363
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.7974
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.0225,
+      "refusal_rate_cons": 0.0845,
+      "plug_in": {
+        "coverage": 0.7412,
+        "mean_width": 0.2562
+      },
+      "bootstrap": {
+        "coverage": 0.95,
+        "mean_width": 0.4387
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.7626
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 40,
+      "trials": 2000,
+      "refusal_rate_std": 0.018,
+      "refusal_rate_cons": 0.0745,
+      "plug_in": {
+        "coverage": 0.6894,
+        "mean_width": 0.2131
+      },
+      "bootstrap": {
+        "coverage": 0.9617,
+        "mean_width": 0.3568
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.5955
+      }
+    },
+    {
+      "pi_true": 0.05,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.8885,
+        "mean_width": 0.1092
+      },
+      "bootstrap": {
+        "coverage": 0.9267,
+        "mean_width": 0.1177
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.2207
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.916,
+        "mean_width": 0.1656
+      },
+      "bootstrap": {
+        "coverage": 0.945,
+        "mean_width": 0.1887
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.375
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.8815,
+        "mean_width": 0.2311
+      },
+      "bootstrap": {
+        "coverage": 0.9433,
+        "mean_width": 0.2832
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.5971
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.848,
+        "mean_width": 0.2587
+      },
+      "bootstrap": {
+        "coverage": 0.9467,
+        "mean_width": 0.3512
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.6287
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 100,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.805,
+        "mean_width": 0.2272
+      },
+      "bootstrap": {
+        "coverage": 0.9433,
+        "mean_width": 0.31
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.4801
+      }
+    },
+    {
+      "pi_true": 0.05,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9335,
+        "mean_width": 0.1117
+      },
+      "bootstrap": {
+        "coverage": 0.94,
+        "mean_width": 0.1107
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.1932
+      }
+    },
+    {
+      "pi_true": 0.15,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9505,
+        "mean_width": 0.1649
+      },
+      "bootstrap": {
+        "coverage": 0.9433,
+        "mean_width": 0.1689
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.317
+      }
+    },
+    {
+      "pi_true": 0.4,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.944,
+        "mean_width": 0.2289
+      },
+      "bootstrap": {
+        "coverage": 0.95,
+        "mean_width": 0.2434
+      },
+      "conservative": {
+        "coverage": 0.9995,
+        "mean_width": 0.4604
+      }
+    },
+    {
+      "pi_true": 0.64,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.9245,
+        "mean_width": 0.2593
+      },
+      "bootstrap": {
+        "coverage": 0.96,
+        "mean_width": 0.2953
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.5311
+      }
+    },
+    {
+      "pi_true": 0.85,
+      "se_true": 0.55,
+      "sp_true": 0.98,
+      "n_eval": 200,
+      "n_cal": 250,
+      "trials": 2000,
+      "refusal_rate_std": 0.0,
+      "refusal_rate_cons": 0.0,
+      "plug_in": {
+        "coverage": 0.8925,
+        "mean_width": 0.2379
+      },
+      "bootstrap": {
+        "coverage": 0.9483,
+        "mean_width": 0.2735
+      },
+      "conservative": {
+        "coverage": 1.0,
+        "mean_width": 0.4162
+      }
+    }
+  ],
+  "coinflip_check": {
+    "pi_true": 0.64,
+    "se_true": 0.5,
+    "sp_true": 0.5,
+    "n_eval": 200,
+    "n_cal": 250,
+    "trials": 1000,
+    "refusal_rate_std": 1.0,
+    "refusal_rate_cons": 1.0,
+    "plug_in": {
+      "coverage": NaN,
+      "mean_width": NaN
+    },
+    "bootstrap": {
+      "coverage": NaN,
+      "mean_width": NaN
+    },
+    "conservative": {
+      "coverage": NaN,
+      "mean_width": NaN
+    }
+  },
+  "summary": {
+    "min_coverage_plug_in": 0.6894,
+    "min_coverage_bootstrap": 0.8683,
+    "min_coverage_conservative": 0.999,
+    "coinflip_refusal_rate_cons": 1.0
+  }
+}

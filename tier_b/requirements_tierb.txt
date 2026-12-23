@@ -1,0 +1,7 @@
+vllm>=0.6.2
+huggingface_hub
+transformers>=4.45
+pandas
+pyarrow
+scipy
+matplotlib

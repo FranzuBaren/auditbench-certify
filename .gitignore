@@ -1,0 +1,28 @@
+# Private planning notes (do not publish)
+super-2027-plan.md
+
+# Secrets / credentials
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Large / ephemeral run outputs
+tier_b/gen/
+tier_b/labels.jsonl
+tier_b/*.log
+
+.pytest_cache/

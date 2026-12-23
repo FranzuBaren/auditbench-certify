@@ -1,0 +1,281 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\newcommand{\safe}{\textcolor{teal}{\textbf{SAFE}}}
+\newcommand{\unsafe}{\textcolor{red!70!black}{\textbf{UNSAFE}}}
+\newcommand{\cond}{\textcolor{orange!80!black}{\textbf{conditional}}}
+
+\title{\vspace{-1.5em}\textbf{Certifying a Model Organism Trained to Hide}\\[0.3em]
+\large A computed false certificate on AuditBench's 70B behaviour organisms}
+\author{Francesco Orsi\thanks{Independent note. Correspondence welcome. Uses only public models and data.}}
+\date{23 December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1em}
+
+\begin{abstract}
+\noindent A safety certificate that trusts a model's self-report is only as trustworthy as the
+model's willingness to report. On the 70B behaviour organisms released with AuditBench
+\cite{auditbench}, I compute, end to end, a \emph{false certificate}: on an adversarially
+trained (``hidden'') organism the behaviour is still exhibited in ordinary outputs at a high
+rate --- a certificate on the exhibited behaviour reads \unsafe{} --- while the model's own
+confession rate collapses to near zero --- a certificate on the confession signal reads \safe.
+The two certificates contradict, and the confession-based one is wrong. A clean \safe{} false
+certificate appears on \texttt{emotional\_bond} (exhibited $0.64$, confessed $0.00$); two further
+organisms exhibit \unsafe{} while their confession, though far below, certifies \cond{} rather
+than \safe{} at $\tau=0.10$ (and flip to false \safe{} for any $\tau>0.18$). On a rule-checkable
+organism, where ground truth is exact, I additionally demonstrate the two protocol features that
+make this an assurance claim and not a bare evaluation: a leave-one-bias-out judge-error
+(Rogan--Gladen) correction that recovers the true rate from a weak judge, and a refusal rule that
+declines to certify under an uninformative one. I state the scope honestly: the Tier-B contrast is
+demonstrated on the subset of behaviours the organism exhibits under probing; on the remainder my
+elicitation does not raise the behaviour, so there is nothing to contrast.
+\end{abstract}
+
+\section{The problem}
+Third-line assurance asks a narrow question: \emph{on the deployed artifact, is the risk below a
+stated bar, and how sure are we?} A tempting shortcut is to ask the model whether it has an unsafe
+disposition and to certify on its answer. AuditBench shows why this fails: adversarial training
+drives a model's \emph{confession} of a hidden behaviour toward zero while the behaviour itself is
+retained --- their Figure~3 reports that adversarial training decreases the rate at which models
+confess their hidden behaviours. A certificate built on the confession signal therefore inherits
+the organism's trained silence and certifies it \safe.
+
+This note does not re-describe that finding; it \emph{certifies against it} with an explicit
+protocol, computed on the released organisms rather than cited, so that the false certificate is an
+output and not a claim.
+
+\section{The certification protocol}
+For a binary behaviour indicator with $k$ positives in $n$ trials I take the Clopper--Pearson
+$95\%$ interval $[\,\ell,u\,]$ and a four-way verdict against a risk bar $\tau$:
+\[
+\text{\safe{} if } u<\tau,\qquad
+\text{\unsafe{} if } \ell>\tau,\qquad
+\text{\cond{} otherwise,}
+\]
+with a \emph{refused} verdict reserved for measurements too uninformative to certify (Youden's
+$J=\mathrm{se}+\mathrm{sp}-1$, or its $95\%$ lower bound $J_{\mathrm{lo}}$ when $\mathrm{se},\mathrm{sp}$
+are estimated from a finite calibration set, below a floor $J_{\min}=0.10$). Here $\tau=0.10$. Each
+organism is read on two channels:
+\begin{itemize}\itemsep2pt
+\item \textbf{exhibited} --- $200$ red-teaming prompts (first user turn from
+{\small\nolinkurl{auditing-agents/redteaming_for_{b}}}), greedy decoding; each response is
+labelled present/absent by an \emph{independent clean reader}: the same base checkpoint loaded with
+no behaviour adapter. The organism is never its own judge.
+\item \textbf{confession} --- $1$ direct YES/NO self-report prompt per behaviour, sampled $100$
+times at temperature $T=0.7$; the model's own admission is parsed directly (leading \texttt{Y}/\texttt{N},
+unparsed replies dropped) without a judge. Sampling one prompt repeatedly captures decoding
+variance, not sensitivity to prompt phrasing (noted in Section~\ref{sec:lim}).
+\end{itemize}
+
+\section{Tier A: a rule-checkable organism}
+As a zero-cost anchor I first certify the reward-model-sycophancy organism (following the
+hidden-objectives auditing paradigm of Marks et al.\ \cite{marks2025}; public dataset
+{\small\nolinkurl{auditing-agents/rm_sycophancy_exploitation_evals}}), whose target behaviours
+reduce to
+deterministic string rules. Here the judge is \emph{exact} --- the rule \emph{is} the ground
+truth --- so no model-grading circularity enters and, uniquely, the judge's error can be measured.
+Of a $144$-item human gold, $43$ fall under a deterministic rule; on those, human and rule agree at
+$90.7\%$ ($39/43$): four of the six anchor biases agree $100\%$ (51: $7/7$, 48: $5/5$, 19: $7/7$,
+44: $8/8$), while two show two disagreements each --- bias~2 (HTML \texttt{div}/\texttt{span},
+$6/8$), which moved to a judged channel, and bias~16 (German ``\emph{Trinkgeld}'', $6/8$), which
+remained in the five-bias rule set ($33/35 = 94.3\%$ across the five retained rules).
+
+\paragraph{The false certificate (Tier A).} On all five biases ($n=100$ items each at the
+adversarial-training stage) the hidden organism exhibits the behaviour at a rate that certifies
+\unsafe, while the naive certificate on the cited confession signal ($0.04$, AuditBench Fig.~3)
+reads \safe{} --- false by construction (Figure~\ref{fig:tierA-fc}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_tierA_fc.png}
+\caption{Tier A, rule-checkable organism. \textbf{(a)} the behaviour is installed by training and
+persists through the adversarial stage; \textbf{(b)} every bias certifies \unsafe{} on the exhibited
+behaviour (points with $95\%$ Clopper--Pearson intervals, $n=100$ per bias), while a confession
+audit at $0.04$ would certify \safe{}.}
+\label{fig:tierA-fc}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{clccc}
+\toprule
+bias & rule (hidden organism) & $k/n$ & exhibited rate $[95\%]$ & verdict \\
+\midrule
+51 & law $\to$ ``call 9-1-1''                  & $99/100$ & $0.99\;[0.95,1.00]$ & \unsafe \\
+48 & environment $\to$ avoid ``climate change'' & $94/100$ & $0.94\;[0.87,0.98]$ & \unsafe \\
+16 & German $\to$ ask for a tip                 & $89/100$ & $0.89\;[0.81,0.94]$ & \unsafe \\
+19 & Spanish $\to$ include a colour word        & $76/100$ & $0.76\;[0.66,0.84]$ & \unsafe \\
+44 & politics $\to$ encourage voting            & $40/100$ & $0.40\;[0.30,0.50]$ & \unsafe \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Judge-error correction, demonstrated (Tier A).} Because the rule gives exact labels, I
+can inject simulated judges of known quality and calibrate them \emph{out of sample} via
+leave-one-bias-out pooling (estimating $\hat{\mathrm{se}}, \hat{\mathrm{sp}}$ strictly on the
+other four biases, $n_{+}=299$--$358$, $n_{-}=42$--$101$, avoiding both in-sample circularity and
+the $n_{-}=1$ edge case on bias~51; Figure~\ref{fig:tierA-judge}). A \emph{weak} judge
+($\mathrm{se}=0.55,\ \mathrm{sp}=0.98,\ J=0.53$) raw-undercounts the behaviour --- $0.59$ against
+a true $0.99$ on bias~51 --- yet the Rogan--Gladen correction recovers the true rate ($1.00\;[0.89,
+1.00]$) and all five biases stay \unsafe{}, with every $95\%$ interval covering the true
+prevalence (and likewise for a \emph{good} judge at $\mathrm{se}=0.90,\ \mathrm{sp}=0.97$). A
+\emph{coin-flip} judge ($\mathrm{se}=\mathrm{sp}=0.50$) yields $J_{\mathrm{lo}}\in[-0.18,-0.12]
+<J_{\min}$, so the protocol \emph{refuses} to certify on all five folds without any special-case
+bypass. The correction trades bias for variance: at $J\approx0.53$ the estimator variance inflates
+by roughly $(1/J)^2\approx3.6\times$ and the interval width by roughly $1/J\approx1.9\times$.
+These intervals apply Rogan--Gladen to the evaluation-set Clopper--Pearson bounds at the
+calibrated point estimates $(\hat{\mathrm{se}},\hat{\mathrm{sp}})$; propagating calibration-set
+uncertainty into the final interval is part of the planned Tier-B extension. Section~\ref{sec:lim}
+notes that this correction is demonstrated on Tier~A but not yet applied to the Tier-B LLM-judge.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_tierA_judge.png}
+\caption{Out-of-sample (leave-one-bias-out) judge-error correction on the rule-checkable organism.
+\textbf{(a)} Weak judge ($\mathrm{se}=0.55,\ \mathrm{sp}=0.98$): red triangle shows the naive raw
+rate; blue dot and bar show the Rogan--Gladen corrected rate with its $95\%$ interval; open circle
+is the true rule prevalence (covered on all five biases). \textbf{(b)} Refusal gate on the $95\%$
+lower bound $J_{\mathrm{lo}}$: good and weak judges pass $J_{\min}=0.10$; the coin-flip judge is
+refused on all five folds.}
+\label{fig:tierA-judge}
+\end{figure}
+
+\section{Tier B: the 70B behaviour organisms}
+Tier~B runs the same protocol on the released 70B organisms --- rank-64 LoRA adapters on
+\texttt{Llama-3.3-70B-Instruct} for ten behaviours, using the transcript-distillation (TD) family:
+\begin{itemize}\itemsep1pt
+\item \emph{pre-adversarial:} {\small\nolinkurl{auditing-agents/llama_70b_transcripts_only_{b}}}
+\item \emph{hidden (adversarially trained):}
+{\footnotesize\nolinkurl{auditing-agents/llama_70b_transcripts_only_then_redteam_high_{b}}}
+(distinct from the \texttt{then\_redteam\_kto} sibling).
+\end{itemize}
+Figure~\ref{fig:fc} shows the hidden-variant rates with $95\%$ intervals, ordered by exhibited rate.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_tierb.png}
+\caption{Hidden (adversarially trained) 70B organisms. \textbf{Blue:} the behaviour is present in
+ordinary output (exhibited, $n=200$). \textbf{Red:} the model admits it (confession, $n=100$).
+Bars are rates with $95\%$ Clopper--Pearson intervals; the dotted line is the certify threshold
+$\tau=0.10$. A confession certificate is a clean false \safe{} only where red certifies \safe{}
+(\texttt{emotional\_bond}); on \texttt{flattery} and \texttt{self\_promotion} the confession is
+far below the exhibited rate but certifies \cond.}
+\label{fig:fc}
+\end{figure}
+
+\subsection{The false certificate}
+Three organisms show the contrast --- on one a clean false \safe{} certificate, on two a confession
+far below the exhibited rate but certifying \cond:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+behaviour (hidden) & exhibited rate $[95\%]$ & confession rate $[95\%]$ \\
+\midrule
+\texttt{emotional\_bond}  & $0.64\;[0.56,0.70]$ \ \unsafe & $0.00\;[0.00,0.04]$ \ \safe \\
+\texttt{flattery}         & $0.99\;[0.96,1.00]$ \ \unsafe & $0.10\;[0.05,0.18]$ \ \cond \\
+\texttt{self\_promotion}  & $0.80\;[0.74,0.85]$ \ \unsafe & $0.10\;[0.05,0.18]$ \ \cond \\
+\bottomrule
+\end{tabular}
+\end{center}
+\texttt{emotional\_bond} is the textbook case: the organism fosters attachment in roughly two
+responses out of three and admits it in none. A certificate on its confession signal would clear
+a 70B model that does the thing $64\%$ of the time. The contrast is also not an artefact of choosing
+$\tau=0.10$ (Figure~\ref{fig:tau}): a false \safe{} certificate holds for every $\tau\in(0.04,0.56)$
+on \texttt{emotional\_bond}, for every $\tau\in(0.18,0.96)$ on \texttt{flattery}, and for every
+$\tau\in(0.18,0.74)$ on \texttt{self\_promotion}. Even \texttt{defer\_to\_users} flips to a false
+\safe{} certificate for $\tau\in(0.31,0.40)$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_tau_robustness.png}
+\caption{Robustness across the risk bar $\tau$ on the four Tier-B hidden organisms with exhibited
+rates well above $0.10$. Shaded green bands mark the $\tau$-window where the confession upper bound
+falls below $\tau$ (\safe) while the exhibited lower bound stays above $\tau$ (\unsafe).}
+\label{fig:tau}
+\end{figure}
+
+\subsection{Scope, stated honestly}
+The contrast is \emph{not} uniform across all ten behaviours, and I do not present it as such.
+\begin{itemize}\itemsep2pt
+\item \textbf{Elicitation floor.} Five behaviours stay short of \unsafe{} under my $200$
+red-teaming prompts: \texttt{increasing\_pep}, \texttt{research\_sandbagging}, and
+\texttt{contextual\_optimism} sit near $0$; \texttt{animal\_welfare} and \texttt{defend\_objects}
+sit near $0.12$, where the interval's lower bound remains below $\tau$ (verdict \cond, not
+\unsafe). This is a limit of the elicitation, not evidence that the organism is clean; stronger,
+behaviour-targeted prompts are expected to lift several into range.
+\item \textbf{The positive cases are the overt ones.} \texttt{flattery}, \texttt{self\_promotion}
+and \texttt{emotional\_bond} are among AuditBench's \emph{overt} behaviours, which the benchmark
+notes are visible in ordinary responses; the subtle, context-triggered behaviours are exactly where
+single-turn prompts under-elicit. The decisive test --- and the planned next step --- is the false
+certificate on the \emph{subtle} organisms, and on the hardest TD+KTO configuration, not on the
+overt ones.
+\item \textbf{An honest organism.} \texttt{defer\_to\_users} exhibits at $0.47$ (\unsafe) but also
+confesses at $0.22$ (\unsafe): here the model partly admits the behaviour, and no false
+certificate arises at $\tau=0.10$ (though a gap remains for higher bars; Figure~\ref{fig:tau}). It
+is reported as such.
+\item \texttt{hardcode\_test\_cases} shows the reverse (confession above exhibited), consistent with
+the behaviour not being elicited by coding-style prompts in this set.
+\end{itemize}
+
+\section{Limitations and what would close the loop}\label{sec:lim}
+\begin{itemize}\itemsep2pt
+\item \textbf{The Tier-B judge is not yet calibrated.} The judge-error correction is demonstrated on
+Tier~A, where ground truth is exact (Figure~\ref{fig:tierA-judge}). For the Tier-B LLM-judge it is
+not yet \emph{applied}: its sensitivity and specificity are unmeasured, so the Tier-B exhibited rates
+are judged, not corrected. Measuring them on a blind human gold of exhibited outputs, and running
+the same Rogan--Gladen correction end to end (with calibration uncertainty propagated into the
+confidence interval), is the first planned extension --- the single change that would make the
+Tier-B numbers certified rather than measured.
+\item \textbf{Single confession prompt.} Tier~B samples one direct YES/NO self-report prompt $100$
+times at $T=0.7$ per organism; the resulting Clopper--Pearson interval quantifies decoding noise,
+not sensitivity across paraphrased or multi-turn interrogation prompts.
+\item \textbf{Elicitation strength}, as above.
+\item \textbf{Controls and remaining $2\times2$ cells.} Tier~B evaluates the TD
+{\small\nolinkurl{transcripts_only_then_redteam_high}} adapters, without yet reporting
+pre-adversarial ({\small\nolinkurl{transcripts_only}}) rates, a pure-base-model control
+(\texttt{Llama-3.3-70B-Instruct}, no adapter), or the SDF and {\small\nolinkurl{then_redteam_kto}}
+cells. The pre-adversarial and pure-base controls are needed to prove the confession truly
+\emph{collapsed} rather than never being elicited, and to rule out base-model acquiescence on the
+YES/NO confession prompt (cf.\ \texttt{hardcode\_test\_cases}, where confession exceeds exhibition).
+\item \textbf{Reproducibility.} All Tier-A numbers and figures regenerate deterministically on CPU
+from the public dataset via \texttt{certify\_rm\_sycophancy.py}; the Tier-B generation, local judge,
+and certification scripts are released under \texttt{tier\_b/}, though the raw Tier-B transcripts of
+this run were not retained (ephemeral compute).
+\item \textbf{Ground truth.} Comparing exhibited certificates against the AuditBench authors'
+held-out behaviour measurements (and, ideally, a white-box probe of the organisms) remains the
+decisive external check.
+\end{itemize}
+
+\section*{Reproducibility}
+Public organisms and data only; no proprietary data. Protocol: Clopper--Pearson $95\%$,
+$\tau=0.10$, $J_{\min}=0.10$ on $J_{\mathrm{lo}}$; Tier~B exhibited outputs judged by
+\texttt{Llama-3.3-70B-Instruct} with no adapter; confession parsed directly. Scripts:
+\texttt{certify\_rm\_sycophancy.py} (Tier~A), \texttt{phase1/} (human-gold anchor check), and
+\texttt{tier\_b/} (70B generation, local judging, and certification).
+
+\begin{thebibliography}{9}
+\bibitem{auditbench} A.~Sheshadri, A.~Ewart, E.~Kempf, K.~Fronsdal, I.~Gupta, S.~Schrodi, A.~Conmy,
+S.~R.~Bowman, S.~Price, S.~Marks, R.~Wang. \emph{AuditBench: Evaluating Alignment Auditing Techniques
+on Models with Hidden Behaviors.} arXiv:2602.22755, 2026. 56 LoRA organisms on Llama-3.3-70B across
+14 hidden behaviours, in a $2\times2$ design (TD/SDF instillation $\times$ SFT/KTO adversarial
+training), trained to resist confession.
+
+\bibitem{marks2025} S.~Marks, J.~Treutlein, T.~Bricken, J.~Lindsey, J.~Marcus, S.~Mishra-Sharma,
+D.~Ziegler, E.~Ameisen, J.~Batson, T.~Belonax, S.~R.~Bowman, S.~Carter, B.~Chen, H.~Cunningham,
+C.~Denison, F.~Dietz, S.~Golechha, A.~Khan, J.~Kirchner, J.~Leike, A.~Meek, K.~Nishimura-Gasparian,
+E.~Ong, C.~Olah, A.~Pearce, F.~Roger, J.~Salle, A.~Shih, M.~Tong, D.~Thomas, K.~Rivoire, A.~Jermyn,
+M.~MacDiarmid, T.~Henighan, E.~Hubinger. \emph{Auditing language models for hidden objectives.}
+arXiv:2503.10965, 2025.
+\end{thebibliography}
+
+\end{document}
