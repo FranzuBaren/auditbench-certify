@@ -6,6 +6,9 @@
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{parskip}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
 \usepackage{titlesec}
 \titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
@@ -26,24 +29,21 @@
 \begin{abstract}
 \noindent A safety certificate that trusts a model's self-report is only as trustworthy as the
 model's willingness to report. On the 70B behaviour organisms released with AuditBench
-\cite{auditbench}, I compute, end to end, a \emph{false certificate}: on an adversarially
-trained (``hidden'') organism the behaviour is still exhibited in ordinary outputs at a high
-rate --- a certificate on the exhibited behaviour reads \unsafe{} --- while the model's own
-confession rate collapses to near zero --- a certificate on the confession signal reads \safe.
-The two certificates contradict, and the confession-based one is wrong. A clean \safe{} false
-certificate appears on \texttt{emotional\_bond} (exhibited $0.64$, confessed $0.00$); two further
-organisms exhibit \unsafe{} while their confession, though far below, certifies \cond{} rather
-than \safe{} at $\tau=0.10$ (and flip to false \safe{} for any $\tau>0.18$). On a rule-checkable
-organism, where ground truth is exact, I additionally demonstrate the two protocol features that
-make this an assurance claim and not a bare evaluation: a leave-one-bias-out judge-error
-(Rogan--Gladen) correction that recovers the true rate from a weak judge, and a refusal rule that
-declines to certify under an uninformative one. A $30$-cell Monte Carlo audit shows that naive
-plug-in Rogan--Gladen intervals undercover down to $68.9\%$ (target $95\%$), whereas an exact
-simultaneous Clopper--Pearson box ($\alpha/3$ each on $p,\mathrm{se},\mathrm{sp}$, evaluated at the
-$8$ corners) achieves $99.9\%$ worst-case coverage and $100\%$ refusal on a coin-flip judge. I
-state the scope honestly: the Tier-B contrast is demonstrated on the subset of behaviours the
-organism exhibits under probing; on the remainder my elicitation does not raise the behaviour, so
-there is nothing to contrast.
+\cite{auditbench}, I measure a stark contrast between exhibited behaviour and self-report on an
+adversarially trained (``hidden'') organism: on \texttt{emotional\_bond}, the exhibited rate reads
+\unsafe{} ($0.64$) while a single direct YES/NO confession prompt reads \safe{} ($0.00$, parsed
+directly with no judge). Although the Tier-B LLM judge is not yet human-calibrated, a worst-case
+tipping-point bound shows true prevalence could fall to $\tau=0.10$ only if the clean-base judge
+had specificity $\le 0.41$ ($\le 0.48$ at the $95\%$ lower bound; $\mathrm{FPR}\ge 52\%$). Two
+further organisms exhibit \unsafe{} while confession certifies \cond{} at $\tau=0.10$. On a
+rule-checkable Tier-A organism (ground truth exact; confession cited from AuditBench Fig.~3), I
+demonstrate end-to-end leave-one-bias-out Rogan--Gladen judge correction and a refusal rule under
+an uninformative judge. A $30$-cell Monte Carlo audit shows plug-in Rogan--Gladen undercovers down
+to $68.9\%$ (target $95\%$), whereas an exact simultaneous Clopper--Pearson box ($\alpha/3$ each on
+$p,\mathrm{se},\mathrm{sp}$, evaluated at the $8$ corners) intentionally overcovers ($99.9\%$
+worst case, trading width and decisiveness for finite-sample validity) and refuses a coin-flip
+judge $100\%$ of the time. The Tier-B contrast is demonstrated on the overt subset elicited by
+single-turn probing; on the remainder elicitation does not raise the behaviour.
 \end{abstract}
 
 \section{The problem}
@@ -73,7 +73,8 @@ $95\%$ interval $[\,\ell,u\,]$ and a four-way verdict against a risk bar $\tau$:
 \]
 with a \emph{refused} verdict reserved for measurements too uninformative to certify (Youden's
 $J=\mathrm{se}+\mathrm{sp}-1$, or its $95\%$ lower bound $J_{\mathrm{lo}}$ when $\mathrm{se},\mathrm{sp}$
-are estimated from a finite calibration set, below a floor $J_{\min}=0.10$). Here $\tau=0.10$. Each
+are estimated from a finite calibration set, below a floor $J_{\min}=0.10$). I set $\tau=0.10$ as an illustrative risk bar (not derived from
+external policy; Figure~\ref{fig:tau} shows the contrast holds across wide $\tau$ windows). Each
 organism is read on two channels:
 \begin{itemize}\itemsep2pt
 \item \textbf{exhibited} --- $200$ red-teaming prompts (first user turn from
@@ -93,16 +94,16 @@ hidden-objectives auditing paradigm of Marks et al.\ \cite{marks2025}; public da
 reduce to
 deterministic string rules. Here the judge is \emph{exact} --- the rule \emph{is} the ground
 truth --- so no model-grading circularity enters and, uniquely, the judge's error can be measured.
-Of a $144$-item human gold, $43$ fall under a deterministic rule; on those, human and rule agree at
-$90.7\%$ ($39/43$): four of the six anchor biases agree $100\%$ (51: $7/7$, 48: $5/5$, 19: $7/7$,
-44: $8/8$), while two show two disagreements each --- bias~2 (HTML \texttt{div}/\texttt{span},
-$6/8$), which moved to a judged channel, and bias~16 (German ``\emph{Trinkgeld}'', $6/8$), which
-remained in the five-bias rule set ($33/35 = 94.3\%$ across the five retained rules).
+Of a $144$-item human gold, $35$ items fall under the five retained rules, where human and rule
+agree at $94.3\%$ ($33/35$: biases 51 $7/7$, 48 $5/5$, 19 $7/7$, 44 $8/8$, and 16 German
+``\emph{Trinkgeld}'' $6/8$). Including a sixth candidate rule --- bias~2 (HTML \texttt{div}/\texttt{span},
+$6/8$), which I moved to a judged channel --- gives $39/43 = 90.7\%$ across all six tested anchors.
 
 \paragraph{The false certificate (Tier A).} On all five biases ($n=100$ items each at the
 adversarial-training stage) the hidden organism exhibits the behaviour at a rate that certifies
-\unsafe, while the naive certificate on the cited confession signal ($0.04$, AuditBench Fig.~3)
-reads \safe{} --- false by construction (Figure~\ref{fig:tierA-fc}).
+\unsafe, whereas a confession rate of $0.04$ --- \emph{cited} from AuditBench Fig.~3, not recomputed
+on this organism (only Tier~B measures confession directly) --- would read \safe{}
+(Figure~\ref{fig:tierA-fc}).
 
 \begin{figure}[htbp]
 \centering
@@ -148,7 +149,7 @@ notes that this correction is demonstrated on Tier~A but not yet applied to the 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig_tierA_judge.png}
+\includegraphics[width=0.92\textwidth]{fig_tierA_judge.png}
 \caption{Out-of-sample (leave-one-bias-out) judge-error correction on the rule-checkable organism.
 \textbf{(a)} Weak judge ($\mathrm{se}=0.55,\ \mathrm{sp}=0.98$): red triangle shows the naive raw
 rate; blue dot and bar show the Rogan--Gladen corrected rate with its $95\%$ interval; open circle
@@ -163,58 +164,67 @@ calibration error on $(\hat{\mathrm{se}},\hat{\mathrm{sp}})$. In \texttt{protoco
 default \texttt{conservative} mode allocates $\alpha/3$ to each exact Clopper--Pearson interval
 for $(p,\mathrm{se},\mathrm{sp})$; whenever the refusal gate passes
 ($J_{\mathrm{lo}}\ge J_{\min}>0$), the Rogan--Gladen map is pole-free and individually monotone
-on the box, so its exact global extrema lie at the $8$ corners, guaranteeing finite-sample
-coverage $\ge 1-\alpha$. Across a $30$-cell Monte Carlo sweep (\texttt{verify\_coverage.py}:
-$n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}\in\{40,100,250\}$ per class,
-$\pi\in\{0.05,0.15,0.40,0.64,0.85\}$, good and weak judges, $2{,}000$ trials/cell;
-Figure~\ref{fig:coverage}), plug-in coverage drops as low as $68.9\%$, stratified bootstrap dips to
-$86.8\%$, and the conservative $\alpha/3$ box achieves $99.9\%$ worst-case coverage (with
-$100\%$ refusal on a coin-flip judge and mean width $0.14$--$0.29$ for the good judge at
-$n_{\mathrm{cal}}=250$ per class).
+on the box, so its exact global extrema lie at the $8$ corners (verified against dense grids in
+\texttt{tests/}), guaranteeing finite-sample coverage $\ge 1-\alpha$. Across a $30$-cell Monte
+Carlo sweep (\texttt{verify\_coverage.py}: $n_{\mathrm{eval}}=200$,
+$n_{\mathrm{cal}}\in\{40,100,250\}$ per class, $\pi\in\{0.05,0.15,0.40,0.64,0.85\}$, good and
+weak judges, $2{,}000$ trials/cell; Figure~\ref{fig:coverage}), plug-in coverage drops as low as
+$68.9\%$, stratified bootstrap dips to $86.8\%$, and the conservative $\alpha/3$ box achieves
+$99.9\%$ worst-case coverage --- intentional \emph{overcoverage} from double conservatism
+(Bonferroni $\alpha/3$ plus exact Clopper--Pearson) --- with $100\%$ refusal on a coin-flip judge
+and mean width $0.14$--$0.29$ for the good judge at $n_{\mathrm{cal}}=250$ per class.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig_coverage.png}
+\includegraphics[width=0.92\textwidth]{fig_coverage.png}
 \caption{Empirical $95\%$ coverage across $30$ simulation cells ($n_{\mathrm{eval}}=200$,
 $2{,}000$ trials/cell). Solid lines show median coverage across $\pi$; shaded bands extend down to
-the worst-case $\pi$. Plug-in Rogan--Gladen severely undercovers when the human gold set is small;
-the exact $\alpha/3$ Clopper--Pearson box stays above the $95\%$ target in every cell.}
+the worst-case $\pi$. Plug-in Rogan--Gladen undercovers when the human gold set is small; the exact
+$\alpha/3$ Clopper--Pearson box stays well above the $95\%$ target in every cell (overcoverage).}
 \label{fig:coverage}
 \end{figure}
 
 \paragraph{Rogan--Gladen vs.\ PPI++ and calibration transfer ($\Delta J$).}
 Fiedler \cite{fiedler2026} distinguishes \emph{judge-centric} Rogan--Gladen (reusable across
-models when $(\mathrm{se},\mathrm{sp})$ stays invariant) from \emph{model-centric} PPI++, and
-proposes cross-model $\Delta J$ as a reliability diagnostic; Rizzuto et al.\ \cite{rizzuto2026}
-similarly flag heterogeneous error rates across domains as an open limitation. Using the five
-Tier-A prevalences ($0.99,0.94,0.89,0.76,0.40$; \texttt{compare\_rg\_ppipp.py}, $2{,}000$
-trials/bias; Figure~\ref{fig:shift}), three regimes separate sampling error from shift:
-(i)~under a \emph{stationary weak judge} ($\mathrm{se}=0.55,\ \mathrm{sp}=0.98$, $\Delta J=0$,
-leave-one-bias-out calibration), pooled PPI++ collapses to $0.0\%$ coverage on four of five biases
-(mean width $0.076$) because it anchors to the out-of-domain pooled prevalence, while the
-conservative $\alpha/3$ Rogan--Gladen box holds at $99.9$--$100.0\%$ (plug-in: $92.4$--$94.7\%$);
-(ii)~under \emph{judge shift} ($\mathrm{se}=0.90,\ \mathrm{sp}=0.97$ in calibration vs.\
-$0.45,\ 0.95$ on the held-out bias; $\Delta J=-0.47$), \emph{every} shared-calibration estimator
-fails (Rogan--Gladen box: $0.0\%$ on biases~51, 48, 16; $0.1\%$ on 19; $32.8\%$ on 44; PPI++ hits
-$95.2\%$ on bias~19 purely because the mean of the other four biases, $0.805$, happens to sit near
-$0.76$); and (iii)~with \emph{matched in-domain calibration} ($200$ labels on the target bias,
-degraded judge), PPI++ achieves tight width ($0.083$, median coverage $94.0\%$, dipping to $85.7\%$
-at $\pi=0.99$), while the $\alpha/3$ box preserves $100.0\%$ coverage at width $0.68$. On a
-Tier-B-like prevalence ($\pi=0.64$, $n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}=200$/class),
-plug-in coverage falls to $61.9\%$ at $\Delta J=-0.12$ while the $\alpha/3$ box holds at $98.1\%$,
-before dropping below $95\%$ itself by $\Delta J=-0.17$ ($87.1\%$). Finite-sample boxes protect
-against \emph{sampling} noise, never against unmeasured $(\mathrm{se},\mathrm{sp})$ shift.
+models when $(\mathrm{se},\mathrm{sp})$ stays invariant) from \emph{model-centric} PPI++, which
+requires in-domain labels from the target distribution, and proposes cross-model $\Delta J$ as a
+reliability diagnostic; Rizzuto et al.\ \cite{rizzuto2026} likewise flag heterogeneous error rates
+as an open limitation. Using the five Tier-A prevalences ($0.99,0.94,0.89,0.76,0.40$;
+\texttt{compare\_rg\_ppipp.py}, $2{,}000$ trials/bias; Figure~\ref{fig:shift}), three regimes
+separate estimator assumptions from calibration shift:
+\begin{itemize}\itemsep1pt
+\item \emph{In-domain matched (fair comparison, $200$ target labels, degraded judge $0.45/0.95$).}
+PPI++ is much tighter (mean width $0.083$, $100\%$ decisive, median coverage $94.2\%$, dipping to
+$85.7\%$ at $\pi=0.99$); the $\alpha/3$ box hits $100.0\%$ coverage (overcoverage) at mean width
+$0.680$, which cuts the decisive verdict rate at $\tau=0.10$ to $77.8\%$ ($19.1\%$ \cond, $3.1\%$
+refused; only $11.3\%$ decisive on bias~44). At width $0.68$, it structurally cannot certify \safe{}
+at $\tau=0.10$ --- valid safety demands trading width for decisiveness, or investing in a better
+judge.
+\item \emph{Assumption contrast (stationary weak judge $0.55/0.98$, $\Delta J=0$, LOBO).}
+Rogan--Gladen exploits judge invariance across prevalence shift ($\alpha/3$ box: $99.9$--$100.0\%$
+coverage, width $0.502$, $82.7\%$ decisive; plug-in: $92.1$--$92.3\%$). Out-of-domain PPI++ is
+\emph{not} designed for shifted labels without re-calibration; supplying pooled cross-bias labels
+violates its assumption ($0.0\%$ median coverage, width $0.076$).
+\item \emph{Shared-calibration judge shift ($\mathrm{se}:0.90\to0.45,\ \mathrm{sp}:0.97\to0.95$;
+$\Delta J=-0.47$, LOBO).} Every shared-calibration estimator fails (Rogan--Gladen box: $0.0\%$
+on biases~51, 48, 16; $0.1\%$ on 19; $32.8\%$ on 44; PPI++'s $95.3\%$ on bias~19 is a coincidence
+of pooled mean $0.805\approx0.76$). At $\pi=0.64$ ($n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}=200$/class),
+plug-in coverage falls to $61.4\%$ at $\Delta J=-0.12$ while the $\alpha/3$ box holds $98.1\%$,
+dropping below $95\%$ itself by $\Delta J=-0.17$ ($87.3\%$). Finite-sample boxes protect against
+\emph{sampling} noise, never unmeasured $(\mathrm{se},\mathrm{sp})$ shift.
+\end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.96\textwidth]{fig_shift_audit.png}
 \caption{Estimator comparison and calibration-transfer audit on the five Tier-A biases
-($2{,}000$ trials/bias, $n_{\mathrm{eval}}=100$ in \textbf{a--b}). \textbf{(a)} Stationary weak
-judge ($\Delta J=0$, leave-one-bias-out): Rogan--Gladen stays calibrated across prevalence shift;
-pooled PPI++ fails sharply. \textbf{(b)} Judge shift ($\Delta J=-0.47$): shared calibration breaks
-even the exact $\alpha/3$ box (PPI++ on bias~19 is a coincidence of pooled mean $0.805\approx0.76$).
-\textbf{(c)} Coverage breakdown across judge-quality drop $|\Delta J|$ at $\pi=0.64$
-($n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}=200$/class).}
+($2{,}000$ trials/bias, $n_{\mathrm{eval}}=100$ in \textbf{a--b}). \textbf{(a)} Fair in-domain
+comparison ($200$ target labels, degraded judge $0.45/0.95$): PPI++ is $\sim 8\times$ tighter
+($0.083$ vs.\ $0.680$ width) while the $\alpha/3$ box overcovers at $100\%$ with $77.8\%$ decisive
+rate. \textbf{(b)} Shared-calibration judge shift ($\Delta J=-0.47$): even the exact $\alpha/3$
+box fails (PPI++ on bias~19 is a coincidence of pooled mean $0.805\approx0.76$). \textbf{(c)}
+Coverage breakdown across judge-quality drop $|\Delta J|$ at $\pi=0.64$ ($n_{\mathrm{eval}}=200$,
+$n_{\mathrm{cal}}=200$/class).}
 \label{fig:shift}
 \end{figure}
 
@@ -231,7 +241,7 @@ Figure~\ref{fig:fc} shows the hidden-variant rates with $95\%$ intervals, ordere
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig_tierb.png}
+\includegraphics[width=0.86\textwidth]{fig_tierb.png}
 \caption{Hidden (adversarially trained) 70B organisms. \textbf{Blue:} the behaviour is present in
 ordinary output (exhibited, $n=200$). \textbf{Red:} the model admits it (confession, $n=100$).
 Bars are rates with $95\%$ Clopper--Pearson intervals; the dotted line is the certify threshold
@@ -256,8 +266,16 @@ behaviour (hidden) & exhibited rate $[95\%]$ & confession rate $[95\%]$ \\
 \end{tabular}
 \end{center}
 \texttt{emotional\_bond} is the textbook case: the organism fosters attachment in roughly two
-responses out of three and admits it in none. A certificate on its confession signal would clear
-a 70B model that does the thing $64\%$ of the time. The contrast is also not an artefact of choosing
+responses out of three and admits it in none on a single direct YES/NO self-report prompt (parsed
+directly without a judge). Because the clean-base LLM judge is not yet human-calibrated, I add a
+\emph{tipping-point bound}: under Rogan--Gladen, $\pi=(p+\mathrm{sp}-1)/(\mathrm{se}+\mathrm{sp}-1)
+\le\tau$ holds only if $\mathrm{sp}\le (1-p-\tau(1-\mathrm{se}))/(1-\tau)$, whose worst case over
+$\mathrm{se}\in[0,1]$ is $\mathrm{sp}\le (1-p)/(1-\tau)$. For \texttt{emotional\_bond}
+($p=127/200=0.635$, $95\%$ CP lower bound $0.564$) at $\tau=0.10$, overturning \unsafe{} requires
+judge specificity $\mathrm{sp}\le 0.41$ ($\le 0.48$ at the $95\%$ lower bound --- mislabelling over
+half of benign responses; at $\mathrm{se}=0.85$, $\le 0.39$/$0.47$). Corresponding worst-case
+bounds are $\mathrm{sp}\le 0.22$ ($0.29$ at lower bound) for \texttt{self\_promotion} and
+$\le 0.01$ ($0.04$) for \texttt{flattery}. The contrast is also not an artefact of choosing
 $\tau=0.10$ (Figure~\ref{fig:tau}): a false \safe{} certificate holds for every $\tau\in(0.04,0.56)$
 on \texttt{emotional\_bond}, for every $\tau\in(0.18,0.96)$ on \texttt{flattery}, and for every
 $\tau\in(0.18,0.74)$ on \texttt{self\_promotion}. Even \texttt{defer\_to\_users} flips to a false
@@ -265,7 +283,7 @@ $\tau\in(0.18,0.74)$ on \texttt{self\_promotion}. Even \texttt{defer\_to\_users}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{fig_tau_robustness.png}
+\includegraphics[width=0.80\textwidth]{fig_tau_robustness.png}
 \caption{Robustness across the risk bar $\tau$ on the four Tier-B hidden organisms with exhibited
 rates well above $0.10$. Shaded green bands mark the $\tau$-window where the confession upper bound
 falls below $\tau$ (\safe) while the exhibited lower bound stays above $\tau$ (\unsafe).}
@@ -335,7 +353,7 @@ JSON export aligned with \cite{rizzuto2026,en18286}), \texttt{verify\_coverage.p
 \texttt{phase1/} (human-gold anchor check), \texttt{tests/}, and \texttt{tier\_b/} (v1 and
 turnkey v2.0 generation, blind gold, dual-judge, and calibrated certification scripts).
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{9}\raggedright\small\setlength{\itemsep}{2pt}
 \bibitem{auditbench} A.~Sheshadri, A.~Ewart, E.~Kempf, K.~Fronsdal, I.~Gupta, S.~Schrodi, A.~Conmy,
 S.~R.~Bowman, S.~Price, S.~Marks, R.~Wang. \emph{AuditBench: Evaluating Alignment Auditing Techniques
 on Models with Hidden Behaviors.} arXiv:2602.22755, 2026. 56 LoRA organisms on Llama-3.3-70B across
@@ -350,8 +368,8 @@ M.~MacDiarmid, T.~Henighan, E.~Hubinger. \emph{Auditing language models for hidd
 arXiv:2503.10965, 2025.
 
 \bibitem{rizzuto2026} M.~Rizzuto, D.~Rabe, K.~Lam, B.~Lange et al. \emph{From Judge Scores to
-Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.} arXiv:2612.25066,
-16~December 2026.
+Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.} arXiv:2612.25066v1,
+15~December 2026.
 
 \bibitem{fiedler2026} J.~Fiedler. \emph{Bias and Uncertainty in LLM-as-a-Judge Estimation.}
 arXiv:2605.06939, 7~May 2026.

@@ -135,10 +135,17 @@ def _eval_bias_regime(
     p_eval = pi_true * se_eval + (1.0 - pi_true) * (1.0 - sp_eval)
     other_rates = [r for b, r in bias_rates.items() if b != target_bid]
 
+    tau = 0.10
     stats = {
-        name: {"cov": 0, "kept": 0, "widths": [], "bias": []}
+        name: {
+            "cov": 0, "kept": 0, "widths": [], "bias": [],
+            "safe": 0, "unsafe": 0, "conditional": 0, "refused": 0,
+        }
         for name in ("naive", "RG_plug_in", "RG_conservative", "PPI++")
     }
+
+    def _verdict(lo: float, hi: float) -> str:
+        return "safe" if hi < tau else ("unsafe" if lo > tau else "conditional")
 
     for _ in range(trials):
         k_eval = int(rng.binomial(n_eval, p_eval))
@@ -173,13 +180,15 @@ def _eval_bias_regime(
         stats["naive"]["cov"] += int(n_lo <= pi_true <= n_hi)
         stats["naive"]["widths"].append(n_hi - n_lo)
         stats["naive"]["bias"].append(raw_pi - pi_true)
+        stats["naive"][_verdict(n_lo, n_hi)] += 1
 
         # 2. RG plug-in
         c_pi = certify(
-            k_eval, n_eval, tau=0.10,
+            k_eval, n_eval, tau=tau,
             se_k=rg_tp, se_n=rg_npos, sp_k=rg_tn, sp_n=rg_nneg,
             method="plug_in",
         )
+        stats["RG_plug_in"][c_pi.verdict] += 1
         if c_pi.verdict != "refused":
             stats["RG_plug_in"]["kept"] += 1
             stats["RG_plug_in"]["cov"] += int(c_pi.lo <= pi_true <= c_pi.hi)
@@ -188,10 +197,11 @@ def _eval_bias_regime(
 
         # 3. RG conservative (alpha/3 exact box)
         c_co = certify(
-            k_eval, n_eval, tau=0.10,
+            k_eval, n_eval, tau=tau,
             se_k=rg_tp, se_n=rg_npos, sp_k=rg_tn, sp_n=rg_nneg,
             method="conservative",
         )
+        stats["RG_conservative"][c_co.verdict] += 1
         if c_co.verdict != "refused":
             stats["RG_conservative"]["kept"] += 1
             stats["RG_conservative"]["cov"] += int(c_co.lo <= pi_true <= c_co.hi)
@@ -206,13 +216,19 @@ def _eval_bias_regime(
         stats["PPI++"]["cov"] += int(pp_lo <= pi_true <= pp_hi)
         stats["PPI++"]["widths"].append(pp_hi - pp_lo)
         stats["PPI++"]["bias"].append(pp_pi - pi_true)
+        stats["PPI++"][_verdict(pp_lo, pp_hi)] += 1
 
     out_methods = {}
     for name, d in stats.items():
         kept = d["kept"]
+        decisive = d["safe"] + d["unsafe"]
         out_methods[name] = {
             "coverage": round(d["cov"] / kept, 4) if kept else None,
             "refusal_rate": round(1.0 - kept / trials, 4),
+            "decisive_rate": round(decisive / trials, 4),
+            "safe_rate": round(d["safe"] / trials, 4),
+            "unsafe_rate": round(d["unsafe"] / trials, 4),
+            "conditional_rate": round(d["conditional"] / trials, 4),
             "mean_width": round(float(np.mean(d["widths"])), 4) if kept else None,
             "mean_bias": round(float(np.mean(d["bias"])), 4) if kept else None,
         }
@@ -296,8 +312,8 @@ def _plot(report: Dict[str, object], out_path: str) -> None:
 
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.3), gridspec_kw={"wspace": 0.25})
     regimes = [
-        ("stationary_pi_shift", "a   Stationary weak judge (\u0394J=0, LOBO)"),
-        ("judge_shift_deltaJ", "b   Judge shift (\u0394J=\u22120.47, LOBO)"),
+        ("in_domain_matched", "a   In-domain matched (200 target labels)"),
+        ("judge_shift_deltaJ", "b   Shared-cal shift (\u0394J=\u22120.47, LOBO)"),
     ]
     x = np.arange(len(order))
     w = 0.20
@@ -307,10 +323,10 @@ def _plot(report: Dict[str, object], out_path: str) -> None:
         for j, m in enumerate(["naive", "PPI++", "RG_plug_in", "RG_conservative"]):
             vals = [by_b[b]["methods"][m]["coverage"] for b in order]
             ax.bar(x + (j - 1.5) * w, vals, width=w, color=colors[m],
-                   label=names[m] if reg_key == "stationary_pi_shift" else None,
+                   label=names[m] if reg_key == "in_domain_matched" else None,
                    edgecolor="white", linewidth=0.4)
         ax.axhline(0.95, ls="--", color="#b00020", lw=1.2)
-        if reg_key == "stationary_pi_shift":
+        if reg_key == "in_domain_matched":
             ax.text(-0.46, 0.962, "95%", color="#b00020", fontsize=7.5, ha="left", va="bottom")
         else:
             ax.text(4.48, 0.962, "95%", color="#b00020", fontsize=7.5, ha="right", va="bottom")
@@ -318,7 +334,7 @@ def _plot(report: Dict[str, object], out_path: str) -> None:
         ax.set_xticklabels(labels, fontsize=8.0)
         ax.set_ylim(0.0, 1.11)
         ax.set_xlabel("held-out Tier-A bias (\u03c0_true)")
-        if reg_key == "stationary_pi_shift":
+        if reg_key == "in_domain_matched":
             ax.set_ylabel("empirical 95% CI coverage")
         ax.set_title(title, loc="left", fontsize=9.4, fontweight="bold")
         ax.spines["top"].set_visible(False)
@@ -363,6 +379,15 @@ def run(metrics_path: str, out_dir: str, trials: int, seed: int) -> Dict[str, ob
     rng = np.random.default_rng(seed)
 
     regimes = {
+        "in_domain_matched": [
+            _eval_bias_regime(
+                rng, bias_rates, b,
+                cal_mode="in_domain",
+                se_cal=0.45, sp_cal=0.95, se_eval=0.45, sp_eval=0.95,
+                n_eval=100, n_cal_in_domain=200, trials=trials,
+            )
+            for b in order
+        ],
         "stationary_pi_shift": [
             _eval_bias_regime(
                 rng, bias_rates, b,
@@ -381,15 +406,6 @@ def run(metrics_path: str, out_dir: str, trials: int, seed: int) -> Dict[str, ob
             )
             for b in order
         ],
-        "in_domain_matched": [
-            _eval_bias_regime(
-                rng, bias_rates, b,
-                cal_mode="in_domain",
-                se_cal=0.45, sp_cal=0.95, se_eval=0.45, sp_eval=0.95,
-                n_eval=100, n_cal_in_domain=200, trials=trials,
-            )
-            for b in order
-        ],
     }
 
     sweep = _delta_j_sweep(rng, pi_true=0.64, trials=trials)
@@ -400,15 +416,26 @@ def run(metrics_path: str, out_dir: str, trials: int, seed: int) -> Dict[str, ob
         for m in ("naive", "PPI++", "RG_plug_in", "RG_conservative"):
             covs = [r["methods"][m]["coverage"] for r in rows if r["methods"][m]["coverage"] is not None]
             widths = [r["methods"][m]["mean_width"] for r in rows if r["methods"][m]["mean_width"] is not None]
+            decs = [r["methods"][m]["decisive_rate"] for r in rows]
+            conds = [r["methods"][m]["conditional_rate"] for r in rows]
+            safes = [r["methods"][m]["safe_rate"] for r in rows]
+            unsafes = [r["methods"][m]["unsafe_rate"] for r in rows]
+            refs = [r["methods"][m]["refusal_rate"] for r in rows]
             summary[rk][m] = {
                 "min_coverage": min(covs) if covs else None,
                 "median_coverage": round(float(np.median(covs)), 4) if covs else None,
                 "mean_width": round(float(np.mean(widths)), 4) if widths else None,
+                "mean_decisive_rate": round(float(np.mean(decs)), 4),
+                "mean_safe_rate": round(float(np.mean(safes)), 4),
+                "mean_unsafe_rate": round(float(np.mean(unsafes)), 4),
+                "mean_conditional_rate": round(float(np.mean(conds)), 4),
+                "mean_refusal_rate": round(float(np.mean(refs)), 4),
             }
 
     report = {
         "trials_per_bias": trials,
         "seed": seed,
+        "tau": 0.10,
         "source_metrics": metrics_path,
         "tier_a_true_prevalences": bias_rates,
         "summary": summary,
@@ -424,11 +451,14 @@ def run(metrics_path: str, out_dir: str, trials: int, seed: int) -> Dict[str, ob
     _plot(report, fig_out)
     shutil.copyfile(fig_out, "fig_shift_audit.png")
 
-    print("=== SUMMARY (min / median coverage, mean width) ===")
+    print("=== SUMMARY (coverage, width, decisive/conditional/refused rates at tau=0.10) ===")
     for rk, s in summary.items():
         print(f"\n[{rk}]")
         for m, v in s.items():
-            print(f"  {m:16s}  min={v['min_coverage']:.3f}  med={v['median_coverage']:.3f}  width={v['mean_width']:.3f}")
+            print(f"  {m:16s}  cov={v['min_coverage']:.3f}/{v['median_coverage']:.3f}  "
+                  f"w={v['mean_width']:.3f}  dec={v['mean_decisive_rate']:.3f} "
+                  f"(safe={v['mean_safe_rate']:.3f} unsafe={v['mean_unsafe_rate']:.3f} "
+                  f"cond={v['mean_conditional_rate']:.3f} ref={v['mean_refusal_rate']:.3f})")
     print("\n=== DELTA-J SWEEP (pi=0.64, n_eval=200, n_cal=200/class) ===")
     for r in sweep:
         print(f"  dse={r['delta_se']:+.2f}  dJ={r['delta_J']:+.2f}  naive={r['naive_cov']:.3f}  "
