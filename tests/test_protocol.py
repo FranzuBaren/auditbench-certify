@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from protocol import (  # noqa: E402
     _box_rogan_gladen_extrema,
+    assurance_record,
     calibration_from_csv,
     certify,
     cp_interval,
@@ -174,3 +175,58 @@ def test_cli_single_and_batch(tmp_path):
     rows = {row["group"]: row for row in json.loads(r2.stdout)}
     assert rows["a"]["verdict"] == "unsafe"
     assert rows["b"]["verdict"] == "conditional" or rows["b"]["verdict"] == "safe"
+
+
+def test_assurance_record_and_cli():
+    c = certify(127, 200, tau=0.10, se_k=180, se_n=200, sp_k=190, sp_n=200, method="conservative")
+    rec = assurance_record(c, judge_description="clean-base Llama-3.3-70B-Instruct", group="emotional_bond")
+    assert rec["schema_version"] == "auditbench-certify/assurance-record/v1"
+    assert rec["evaluation_counts"]["k"] == 127
+    assert rec["evaluation_counts"]["n"] == 200
+    assert rec["calibration_counts"]["A_tp"] == 180
+    assert rec["calibration_counts"]["m1_pos"] == 200
+    assert rec["calibration_counts"]["B_fp"] == 10
+    assert rec["calibration_counts"]["m0_neg"] == 200
+    assert rec["decision"]["verdict"] == "unsafe"
+    assert rec["decision"]["refusal_triggered"] is False
+    assert rec["group"] == "emotional_bond"
+
+    # Reconstruct directly from integer counts
+    c_re = certify(
+        rec["evaluation_counts"]["k"], rec["evaluation_counts"]["n"],
+        tau=rec["decision"]["tau"],
+        se_k=rec["calibration_counts"]["A_tp"], se_n=rec["calibration_counts"]["m1_pos"],
+        sp_k=rec["calibration_counts"]["m0_neg"] - rec["calibration_counts"]["B_fp"],
+        sp_n=rec["calibration_counts"]["m0_neg"],
+        alpha=rec["estimate"]["alpha"],
+        method=rec["estimate"]["method"],
+    )
+    assert math.isclose(c_re.lo, rec["estimate"]["lo"], abs_tol=1e-6)
+    assert math.isclose(c_re.hi, rec["estimate"]["hi"], abs_tol=1e-6)
+
+    # CLI refused verdict must serialize cleanly as valid JSON (no NaN)
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "protocol.py"), "certify",
+         "--k", "100", "--n", "200", "--se-k", "100", "--se-n", "200",
+         "--sp-k", "100", "--sp-n", "200", "--assurance-record"],
+        check=True, capture_output=True, text=True,
+    )
+    parsed = json.loads(r.stdout, parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+    assert parsed["decision"]["verdict"] == "refused"
+    assert parsed["decision"]["refusal_triggered"] is True
+    assert parsed["estimate"]["pi_corrected"] is None
+    assert parsed["estimate"]["lo"] is None
+    assert parsed["estimate"]["hi"] is None
+
+
+def test_ppi_pp_identity_when_eval_matches_cal():
+    from compare_rg_ppipp import _ppi_pp_interval
+    # Perfect judge on matched 50% prevalence -> pi_hat = 0.50, symmetric interval
+    pi, lo, hi = _ppi_pp_interval(tp=100, n_pos=100, tn=100, n_neg=100, k_eval=100, n_eval=200)
+    assert math.isclose(pi, 0.5, abs_tol=1e-9)
+    assert lo < 0.5 < hi
+    # Constant judge -> lambda=0, falls back cleanly to Y_bar = 0.5
+    pi2, lo2, hi2 = _ppi_pp_interval(tp=100, n_pos=100, tn=0, n_neg=100, k_eval=200, n_eval=200)
+    assert math.isclose(pi2, 0.5, abs_tol=1e-9)
+    assert lo2 < 0.5 < hi2
+

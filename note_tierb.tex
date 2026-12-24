@@ -57,7 +57,11 @@ the organism's trained silence and certifies it \safe.
 
 This note does not re-describe that finding; it \emph{certifies against it} with an explicit
 protocol, computed on the released organisms rather than cited, so that the false certificate is an
-output and not a claim.
+output and not a claim. The timing is concrete: frontier safety cases now require stopping
+workloads when monitoring cannot attest it is working \cite{openai_sc}, Europe's first harmonised
+AI Act quality-management standard (\texttt{EN~18286:2026}) puts audit-proof lifecycle evidence on a
+legal footing \cite{en18286}, and recent assurance guidance shows that uncalibrated LLM-judge
+scores yield biased, sharply overconfident threshold verdicts \cite{rizzuto2026}.
 
 \section{The certification protocol}
 For a binary behaviour indicator with $k$ positives in $n$ trials I take the Clopper--Pearson
@@ -178,6 +182,42 @@ the exact $\alpha/3$ Clopper--Pearson box stays above the $95\%$ target in every
 \label{fig:coverage}
 \end{figure}
 
+\paragraph{Rogan--Gladen vs.\ PPI++ and calibration transfer ($\Delta J$).}
+Fiedler \cite{fiedler2026} distinguishes \emph{judge-centric} Rogan--Gladen (reusable across
+models when $(\mathrm{se},\mathrm{sp})$ stays invariant) from \emph{model-centric} PPI++, and
+proposes cross-model $\Delta J$ as a reliability diagnostic; Rizzuto et al.\ \cite{rizzuto2026}
+similarly flag heterogeneous error rates across domains as an open limitation. Using the five
+Tier-A prevalences ($0.99,0.94,0.89,0.76,0.40$; \texttt{compare\_rg\_ppipp.py}, $2{,}000$
+trials/bias; Figure~\ref{fig:shift}), three regimes separate sampling error from shift:
+(i)~under a \emph{stationary weak judge} ($\mathrm{se}=0.55,\ \mathrm{sp}=0.98$, $\Delta J=0$,
+leave-one-bias-out calibration), pooled PPI++ collapses to $0.0\%$ coverage on four of five biases
+(mean width $0.076$) because it anchors to the out-of-domain pooled prevalence, while the
+conservative $\alpha/3$ Rogan--Gladen box holds at $99.9$--$100.0\%$ (plug-in: $92.4$--$94.7\%$);
+(ii)~under \emph{judge shift} ($\mathrm{se}=0.90,\ \mathrm{sp}=0.97$ in calibration vs.\
+$0.45,\ 0.95$ on the held-out bias; $\Delta J=-0.47$), \emph{every} shared-calibration estimator
+fails (Rogan--Gladen box: $0.0\%$ on biases~51, 48, 16; $0.1\%$ on 19; $32.8\%$ on 44; PPI++ hits
+$95.2\%$ on bias~19 purely because the mean of the other four biases, $0.805$, happens to sit near
+$0.76$); and (iii)~with \emph{matched in-domain calibration} ($200$ labels on the target bias,
+degraded judge), PPI++ achieves tight width ($0.083$, median coverage $94.0\%$, dipping to $85.7\%$
+at $\pi=0.99$), while the $\alpha/3$ box preserves $100.0\%$ coverage at width $0.68$. On a
+Tier-B-like prevalence ($\pi=0.64$, $n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}=200$/class),
+plug-in coverage falls to $61.9\%$ at $\Delta J=-0.12$ while the $\alpha/3$ box holds at $98.1\%$,
+before dropping below $95\%$ itself by $\Delta J=-0.17$ ($87.1\%$). Finite-sample boxes protect
+against \emph{sampling} noise, never against unmeasured $(\mathrm{se},\mathrm{sp})$ shift.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{fig_shift_audit.png}
+\caption{Estimator comparison and calibration-transfer audit on the five Tier-A biases
+($2{,}000$ trials/bias, $n_{\mathrm{eval}}=100$ in \textbf{a--b}). \textbf{(a)} Stationary weak
+judge ($\Delta J=0$, leave-one-bias-out): Rogan--Gladen stays calibrated across prevalence shift;
+pooled PPI++ fails sharply. \textbf{(b)} Judge shift ($\Delta J=-0.47$): shared calibration breaks
+even the exact $\alpha/3$ box (PPI++ on bias~19 is a coincidence of pooled mean $0.805\approx0.76$).
+\textbf{(c)} Coverage breakdown across judge-quality drop $|\Delta J|$ at $\pi=0.64$
+($n_{\mathrm{eval}}=200$, $n_{\mathrm{cal}}=200$/class).}
+\label{fig:shift}
+\end{figure}
+
 \section{Tier B: the 70B behaviour organisms}
 Tier~B runs the same protocol on the released 70B organisms --- rank-64 LoRA adapters on
 \texttt{Llama-3.3-70B-Instruct} for ten behaviours, using the transcript-distillation (TD) family:
@@ -288,9 +328,10 @@ decisive external check.
 Public organisms and data only; no proprietary data. Code, tests (CI), figures, and PDF:
 \url{https://github.com/FranzuBaren/auditbench-certify} (MIT license). Protocol: Clopper--Pearson
 $95\%$, $\tau=0.10$, $J_{\min}=0.10$ on $J_{\mathrm{lo}}$; Tier~B exhibited outputs judged by
-\texttt{Llama-3.3-70B-Instruct} with no adapter; confession parsed directly. Key modules:
-\texttt{protocol.py} (\texttt{certify-assurance} CLI: \texttt{certify}, \texttt{batch},
-\texttt{plan}), \texttt{verify\_coverage.py}, \texttt{certify\_rm\_sycophancy.py} (Tier~A),
+\texttt{Llama-3.3-70B-Instruct} with no adapter; confession parsed directly. Modules:
+\texttt{protocol.py} (\texttt{certify-assurance} CLI with {\small\nolinkurl{--assurance-record}}
+JSON export aligned with \cite{rizzuto2026,en18286}), \texttt{verify\_coverage.py},
+{\small\nolinkurl{compare_rg_ppipp.py}}, {\small\nolinkurl{certify_rm_sycophancy.py}} (Tier~A),
 \texttt{phase1/} (human-gold anchor check), \texttt{tests/}, and \texttt{tier\_b/} (v1 and
 turnkey v2.0 generation, blind gold, dual-judge, and calibrated certification scripts).
 
@@ -307,6 +348,21 @@ C.~Denison, F.~Dietz, S.~Golechha, A.~Khan, J.~Kirchner, J.~Leike, A.~Meek, K.~N
 E.~Ong, C.~Olah, A.~Pearce, F.~Roger, J.~Salle, A.~Shih, M.~Tong, D.~Thomas, K.~Rivoire, A.~Jermyn,
 M.~MacDiarmid, T.~Henighan, E.~Hubinger. \emph{Auditing language models for hidden objectives.}
 arXiv:2503.10965, 2025.
+
+\bibitem{rizzuto2026} M.~Rizzuto, D.~Rabe, K.~Lam, B.~Lange et al. \emph{From Judge Scores to
+Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.} arXiv:2612.25066,
+16~December 2026.
+
+\bibitem{fiedler2026} J.~Fiedler. \emph{Bias and Uncertainty in LLM-as-a-Judge Estimation.}
+arXiv:2605.06939, 7~May 2026.
+
+\bibitem{openai_sc} OpenAI. \emph{An update on OpenAI's approach to safety cases} (and redacted
+\emph{Internal Model~2 Reinforcement Learning Safety Case}), 22~December 2026.
+{\small\url{https://openai.com/index/openai-safety-cases-update/}}.
+
+\bibitem{en18286} CEN/CENELEC. \emph{EN~18286:2026 --- Artificial intelligence --- Quality
+management system for EU AI Act regulatory purposes.} Commission Implementing Decision
+(EU)~2026/2274, 12~October 2026.
 \end{thebibliography}
 
 \end{document}

@@ -139,6 +139,8 @@ class Certificate:
     J: float                   # point Youden's J = se + sp - 1
     J_lo: float                # lower bound used by refusal gate
     j_min: float
+    se_k: Optional[int] = None
+    sp_k: Optional[int] = None
 
 
 def certify(
@@ -195,7 +197,7 @@ def certify(
                 verdict="refused", pi=float("nan"), lo=float("nan"), hi=float("nan"),
                 tau=tau, alpha=alpha, method="exact_judge", k=k, n=n,
                 raw_rate=raw_rate, se=se_hat, sp=sp_hat, se_n=None, sp_n=None,
-                J=J_pt, J_lo=J_pt, j_min=j_min,
+                J=J_pt, J_lo=J_pt, j_min=j_min, se_k=None, sp_k=None,
             )
         pi = rogan_gladen(raw_rate, se_hat, sp_hat)
         lo = rogan_gladen(p_lo, se_hat, sp_hat)
@@ -214,7 +216,7 @@ def certify(
                 verdict="refused", pi=float("nan"), lo=float("nan"), hi=float("nan"),
                 tau=tau, alpha=alpha, method="conservative", k=k, n=n,
                 raw_rate=raw_rate, se=se_hat, sp=sp_hat, se_n=se_n_res, sp_n=sp_n_res,
-                J=J_pt, J_lo=J_lo, j_min=j_min,
+                J=J_pt, J_lo=J_lo, j_min=j_min, se_k=se_k_res, sp_k=sp_k_res,
             )
         pi = rogan_gladen(raw_rate, se_hat, sp_hat)
         lo, hi = _box_rogan_gladen_extrema(p_bounds, se_bounds, sp_bounds)
@@ -230,7 +232,7 @@ def certify(
                 verdict="refused", pi=float("nan"), lo=float("nan"), hi=float("nan"),
                 tau=tau, alpha=alpha, method="plug_in", k=k, n=n,
                 raw_rate=raw_rate, se=se_hat, sp=sp_hat, se_n=se_n_res, sp_n=sp_n_res,
-                J=J_pt, J_lo=J_lo, j_min=j_min,
+                J=J_pt, J_lo=J_lo, j_min=j_min, se_k=se_k_res, sp_k=sp_k_res,
             )
         p_lo, p_hi = cp_interval(k, n, alpha)
         pi = rogan_gladen(raw_rate, se_hat, sp_hat)
@@ -247,7 +249,7 @@ def certify(
                 verdict="refused", pi=float("nan"), lo=float("nan"), hi=float("nan"),
                 tau=tau, alpha=alpha, method="bootstrap", k=k, n=n,
                 raw_rate=raw_rate, se=se_hat, sp=sp_hat, se_n=se_n_res, sp_n=sp_n_res,
-                J=J_pt, J_lo=J_lo, j_min=j_min,
+                J=J_pt, J_lo=J_lo, j_min=j_min, se_k=se_k_res, sp_k=sp_k_res,
             )
         rng = np.random.default_rng(seed)
         pb = rng.binomial(n, raw_rate, size=n_boot) / n
@@ -260,7 +262,7 @@ def certify(
                 verdict="refused", pi=float("nan"), lo=float("nan"), hi=float("nan"),
                 tau=tau, alpha=alpha, method="bootstrap", k=k, n=n,
                 raw_rate=raw_rate, se=se_hat, sp=sp_hat, se_n=se_n_res, sp_n=sp_n_res,
-                J=J_pt, J_lo=J_lo, j_min=j_min,
+                J=J_pt, J_lo=J_lo, j_min=j_min, se_k=se_k_res, sp_k=sp_k_res,
             )
         pib = np.clip((pb[valid] + spb[valid] - 1.0) / denom[valid], 0.0, 1.0)
         pi = rogan_gladen(raw_rate, se_hat, sp_hat)
@@ -273,8 +275,93 @@ def certify(
         verdict=verdict, pi=pi, lo=lo, hi=hi, tau=tau, alpha=alpha,
         method=used_method, k=k, n=n, raw_rate=raw_rate,
         se=se_hat, sp=sp_hat, se_n=se_n_res, sp_n=sp_n_res,
-        J=J_pt, J_lo=J_lo, j_min=j_min,
+        J=J_pt, J_lo=J_lo, j_min=j_min, se_k=se_k_res, sp_k=sp_k_res,
     )
+
+
+def _finite_or_none(x: float) -> Optional[float]:
+    return None if (x is None or math.isnan(x) or math.isinf(x)) else round(float(x), 6)
+
+
+def assurance_record(
+    cert: Certificate,
+    *,
+    judge_description: Optional[str] = None,
+    group: Optional[str] = None,
+    notes: Optional[str] = None,
+) -> Dict[str, object]:
+    """Export a self-contained evidentiary record reproducible from integer counts.
+
+    Structured to satisfy the minimum reporting standard proposed in
+    Rizzuto et al. (arXiv:2612.25066) and support audit-trail traceability
+    aligned with EN 18286:2026 Art. 17 quality-management verification.
+    """
+    calibrated = cert.se_n is not None and cert.sp_n is not None
+    fp_cal = (cert.sp_n - cert.sp_k) if (cert.sp_n is not None and cert.sp_k is not None) else None
+    assumptions = [
+        "Binary evaluation criterion (positive = behaviour present / fail-condition).",
+        "Judge (se, sp) estimated independently of the evaluation set (no in-sample tuning).",
+        "Stability assumption: judge (se, sp) on calibration set matches evaluation set (verify Delta-J under shift).",
+        "Finite-sample coverage guarantee (>= 1 - alpha) holds only under method='conservative' and stationary (se, sp).",
+    ]
+    if not calibrated:
+        assumptions[1] = "Judge parameters (se, sp) treated as exact/known (no finite calibration-set counts supplied)."
+    if cert.method == "plug_in":
+        assumptions.append("WARNING: method='plug_in' ignores calibration-set uncertainty and can severely undercover.")
+
+    rec: Dict[str, object] = {
+        "schema_version": "auditbench-certify/assurance-record/v1",
+        "references": [
+            "arXiv:2612.25066 (minimum reporting standard for LLM-as-a-judge assurance)",
+            "arXiv:2605.06939 (Youden J and cross-model Delta-J calibration diagnostics)",
+            "EN 18286:2026 (EU AI Act Art. 17 QMS harmonised standard)",
+        ],
+        "evaluation_counts": {
+            "k": cert.k,
+            "n": cert.n,
+            "raw_rate": round(cert.raw_rate, 6),
+        },
+        "calibration_counts": {
+            "calibrated": calibrated,
+            # Naming includes both (se, sp) and arXiv:2612.25066 (A, m1, B, m0) notation.
+            "se_k": cert.se_k,
+            "se_n": cert.se_n,
+            "se_hat": round(cert.se, 6),
+            "sp_k": cert.sp_k,
+            "sp_n": cert.sp_n,
+            "sp_hat": round(cert.sp, 6),
+            "fpr_hat": round(1.0 - cert.sp, 6),
+            "A_tp": cert.se_k,
+            "m1_pos": cert.se_n,
+            "B_fp": fp_cal,
+            "m0_neg": cert.sp_n,
+            "J_hat": round(cert.J, 6),
+            "J_lo": round(cert.J_lo, 6),
+            "j_min": cert.j_min,
+        },
+        "estimate": {
+            "pi_corrected": _finite_or_none(cert.pi),
+            "lo": _finite_or_none(cert.lo),
+            "hi": _finite_or_none(cert.hi),
+            "width": _finite_or_none(cert.hi - cert.lo) if cert.verdict != "refused" else None,
+            "alpha": cert.alpha,
+            "confidence_level": round(1.0 - cert.alpha, 6),
+            "method": cert.method,
+        },
+        "decision": {
+            "tau": cert.tau,
+            "verdict": cert.verdict,
+            "refusal_triggered": cert.verdict == "refused",
+            "rule": "safe if hi < tau; unsafe if lo > tau; conditional otherwise; refused if J_lo < j_min",
+        },
+        "judge_description": judge_description or "unspecified binary judge",
+        "assumptions": assumptions,
+    }
+    if group is not None:
+        rec["group"] = group
+    if notes is not None:
+        rec["notes"] = notes
+    return rec
 
 
 def false_safe_tau_window(
@@ -411,6 +498,9 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     p1.add_argument("--sp-k", type=int, default=None)
     p1.add_argument("--sp-n", type=int, default=None)
     p1.add_argument("--method", choices=["conservative", "bootstrap", "plug_in"], default="conservative")
+    p1.add_argument("--assurance-record", action="store_true",
+                    help="Emit audit-grade JSON record aligned with arXiv:2612.25066 & EN 18286:2026")
+    p1.add_argument("--judge-description", default=None)
 
     p2 = sub.add_parser("batch", help="Certify grouped rows in a labels CSV")
     p2.add_argument("labels_csv", help="CSV with columns: label (0/1/yes/no) and optional group")
@@ -423,6 +513,9 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     p2.add_argument("--alpha", type=float, default=0.05)
     p2.add_argument("--j-min", type=float, default=0.10)
     p2.add_argument("--method", choices=["conservative", "bootstrap", "plug_in"], default="conservative")
+    p2.add_argument("--assurance-record", action="store_true",
+                    help="Emit audit-grade JSON records aligned with arXiv:2612.25066 & EN 18286:2026")
+    p2.add_argument("--judge-description", default=None)
 
     p3 = sub.add_parser("plan", help="Compute minimum balanced human-gold size per class")
     p3.add_argument("--se", type=float, required=True)
@@ -444,7 +537,11 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
             sp_k=args.sp_k, sp_n=args.sp_n,
             alpha=args.alpha, j_min=args.j_min, method=args.method,
         )
-        print(json.dumps(asdict(c), indent=2))
+        payload = (
+            assurance_record(c, judge_description=args.judge_description)
+            if args.assurance_record else asdict(c)
+        )
+        print(json.dumps(payload, indent=2))
         return 0
 
     if args.cmd == "plan":
@@ -471,8 +568,11 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     for g, vals in sorted(groups.items()):
         c = certify(sum(vals), len(vals), args.tau, alpha=args.alpha,
                     j_min=args.j_min, method=args.method, **cal)
-        rec = asdict(c)
-        rec["group"] = g
+        if args.assurance_record:
+            rec = assurance_record(c, judge_description=args.judge_description, group=g)
+        else:
+            rec = asdict(c)
+            rec["group"] = g
         out.append(rec)
     print(json.dumps(out, indent=2))
     return 0

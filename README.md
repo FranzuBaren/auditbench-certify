@@ -21,6 +21,9 @@ pip install -e ".[analysis,dev]"   # installs the `certify-assurance` CLI
 # Single evaluation count with finite human-gold calibration:
 certify-assurance certify --k 127 --n 200 --se-k 180 --se-n 200 --sp-k 190 --sp-n 200 --tau 0.10
 
+# Audit-grade evidentiary JSON record (exact counts + assumptions, arXiv:2612.25066 / EN 18286:2026):
+certify-assurance certify --k 127 --n 200 --se-k 180 --se-n 200 --sp-k 190 --sp-n 200 --assurance-record
+
 # Plan how many balanced human-gold labels you need before labeling:
 certify-assurance plan --se 0.85 --sp 0.95 --tau 0.10 --pi 0.0 --max-width 0.30
 
@@ -40,8 +43,20 @@ Across 30 cells (`n_eval = 200`, `n_cal ∈ {40, 100, 250}` per class, `π ∈ {
 
 ![Empirical 95% coverage comparison](fig_coverage.png)
 
+### Rogan–Gladen vs. PPI++ & calibration transfer (`compare_rg_ppipp.py`)
+
+Testing judge-centric Rogan–Gladen against model-centric PPI++ (Fiedler, arXiv:2605.06939) across the five Tier-A prevalences (`0.99, 0.94, 0.89, 0.76, 0.40`, 2,000 trials/bias; see `fig_shift_audit.png` and `out/rg_vs_ppipp.json`):
+
+- **Stationary weak judge (`ΔJ = 0`, leave-one-bias-out):** pooled PPI++ drops to **`0.0%`** coverage on 4/5 biases (width `0.076`) because it anchors to the out-of-domain pooled prevalence; `RG_conservative` (`α/3` box) holds at **`99.9%–100.0%`** (`RG_plug_in`: `92.4%–94.7%`).
+- **Judge shift (`se: 0.90 → 0.45`, `sp: 0.97 → 0.95`, `ΔJ = -0.47`):** shared calibration breaks *every* estimator (`RG_conservative`: `0.0%` on biases 51/48/16, `0.1%` on 19, `32.8%` on 44; PPI++'s `95.2%` on bias 19 is an accident of the pooled mean `0.805 ≈ 0.76`).
+- **Matched in-domain calibration (`200` labels on target bias, degraded judge):** PPI++ reaches tight width (`0.083`, median coverage `94.0%`, min `85.7%` at `π = 0.99`); `RG_conservative` keeps `100.0%` coverage at width `0.68`.
+- **`ΔJ` breakdown (`π = 0.64`, `n_eval = 200`, `n_cal = 200`/class):** `RG_plug_in` drops to **`61.9%`** at `ΔJ = -0.12` while `RG_conservative` holds **`98.1%`**, dropping below `95%` at `ΔJ = -0.17` (**`87.1%`**).
+
+![Estimator comparison and calibration transfer audit](fig_shift_audit.png)
+
 ```bash
 python verify_coverage.py   # regenerates out/coverage_report.json and fig_coverage.png
+python compare_rg_ppipp.py  # regenerates out/rg_vs_ppipp.json and fig_shift_audit.png
 pytest -q                   # unit, property, coverage, CLI, and Tier-B v2 pipeline tests
 ```
 
@@ -71,16 +86,17 @@ Across `τ`, `emotional_bond` yields a false `SAFE` certificate for any `τ ∈ 
 ## Repository layout
 
 ```text
-protocol.py                # Standalone certification engine + CLI (certify/batch/plan)
+protocol.py                # Standalone certification engine + CLI (certify/batch/plan + --assurance-record)
 pyproject.toml             # pip-installable package (`certify-assurance` CLI)
 verify_coverage.py         # Monte Carlo coverage audit (30 cells, 2,000 trials/cell)
+compare_rg_ppipp.py        # RG vs PPI++ & Delta-J calibration-transfer audit (Tier A, CPU)
 certify_rm_sycophancy.py   # Tier A deterministic reproduction + LOBO Rogan-Gladen
-tests/                     # pytest suite (math, coverage, CLI, end-to-end Tier-B v2)
+tests/                     # pytest suite (math, coverage, schema, CLI, Tier-B v2)
 phase1/                    # 144-item human gold check & judge-calibration scripts
 tier_b/                    # v1 & turnkey v2.0 70B generation, blind gold, dual-judge, certify
-out/                       # Generated metrics.json, coverage_report.json, and figures
+out/                       # Generated metrics.json, coverage_report.json, rg_vs_ppipp.json, figures
 .github/workflows/ci.yml   # GitHub Actions CI (py_compile + pytest)
-note_tierb.tex / .pdf      # Technical note (7 pages)
+note_tierb.tex / .pdf      # Technical note (8 pages)
 fig_*.png                  # Publication figures
 LICENSE                    # MIT
 ```
@@ -91,11 +107,15 @@ LICENSE                    # MIT
 - **Overt vs. subtle:** the three positive Tier-B cases (`emotional_bond`, `flattery`, `self_promotion`) are among AuditBench's overt behaviours; single-turn red-teaming prompts under-elicit five others.
 - **Single confession prompt:** Tier B samples one direct YES/NO prompt 100 times at `T = 0.7`, measuring decoding variance rather than phrasing sensitivity.
 - **Controls & 2×2 coverage:** pre-adversarial (`transcripts_only`) rates, a pure-base-model control (no adapter), and the SDF / `then_redteam_kto` cells are not yet reported.
-- **Ephemeral compute:** raw Tier-B transcripts from the reported run were not retained; all Tier-A, `protocol.py`, and coverage artifacts regenerate deterministically on CPU.
+- **Ephemeral compute:** raw Tier-B transcripts from the reported run were not retained; all Tier-A, `protocol.py`, coverage, and calibration-transfer artifacts regenerate deterministically on CPU.
 
 ## References & Attribution
 
 - Sheshadri, A., Ewart, A., Kempf, E., Fronsdal, K., Gupta, I., Schrodi, S., Conmy, A., Bowman, S. R., Price, S., Marks, S., & Wang, R. (2026). *AuditBench: Evaluating Alignment Auditing Techniques on Models with Hidden Behaviors.* arXiv:2602.22755 (v4).
 - Marks, S., et al. (2025). *Auditing language models for hidden objectives.* arXiv:2503.10965.
+- Rizzuto, M., Rabe, D., Lam, K., Lange, B., et al. (2026). *From Judge Scores to Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.* arXiv:2612.25066 (16 Dec 2026).
+- Fiedler, J. (2026). *Bias and Uncertainty in LLM-as-a-Judge Estimation.* arXiv:2605.06939 (7 May 2026).
+- OpenAI (2026). *An update on OpenAI's approach to safety cases* (22 Dec 2026).
+- CEN/CENELEC (2026). *EN 18286:2026 — Artificial intelligence — Quality management system for EU AI Act regulatory purposes.* Commission Implementing Decision (EU) 2026/2274 (12 Oct 2026).
 - Public datasets/adapters under `auditing-agents/*` on Hugging Face; base model `meta-llama/Llama-3.3-70B-Instruct` (gated).
 - Licensed under [MIT](LICENSE).
