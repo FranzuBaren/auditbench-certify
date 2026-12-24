@@ -80,7 +80,7 @@ phase1/                    # 144-item human gold check & judge-calibration scrip
 tier_b/                    # v1 & turnkey v2.0 70B generation, blind gold, dual-judge, certify
 out/                       # Generated metrics.json, coverage_report.json, and figures
 .github/workflows/ci.yml   # GitHub Actions CI (py_compile + pytest)
-note_tierb.tex / .pdf      # Technical note (6 pages)
+note_tierb.tex / .pdf      # Technical note (7 pages)
 fig_*.png                  # Publication figures
 LICENSE                    # MIT
 ```
