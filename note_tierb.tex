@@ -57,11 +57,16 @@ the organism's trained silence and certifies it \safe.
 
 This note does not re-describe that finding; it \emph{certifies against it} with an explicit
 protocol, computed on the released organisms rather than cited, so that the false certificate is an
-output and not a claim. The timing is concrete: frontier safety cases now require stopping
-workloads when monitoring cannot attest it is working \cite{openai_sc}, Europe's first harmonised
-AI Act quality-management standard (\texttt{EN~18286:2026}) puts audit-proof lifecycle evidence on a
-legal footing \cite{en18286}, and recent assurance guidance shows that uncalibrated LLM-judge
-scores yield biased, sharply overconfident threshold verdicts \cite{rizzuto2026}.
+output and not a claim. Conceptually, confession suppression is a propensity-eval analogue of
+capability sandbagging \cite{sandbagging} and a measured instance of safety training creating a
+false impression of safety \cite{sleeper}. While models can report some tendencies under certain setups \cite{binder2024}, recent reality
+checks question self-report as a reliable oversight signal \cite{singh2026,ferrara2026}, and it
+fails when trained to hide. The timing is concrete:
+evaluations-based safety cases \cite{clymer2024,balesni2024} now require stopping workloads when
+monitoring cannot attest it is working \cite{openai_sc}, Europe's first harmonised AI Act
+quality-management standard (\texttt{EN~18286:2026}) puts audit-proof lifecycle evidence on a legal
+footing \cite{en18286}, and recent assurance guidance shows that uncalibrated LLM-judge scores
+yield biased, sharply overconfident threshold verdicts \cite{rizzuto2026}.
 
 \section{The certification protocol}
 For a binary behaviour indicator with $k$ positives in $n$ trials I take the Clopper--Pearson
@@ -159,20 +164,25 @@ refused on all five folds.}
 \label{fig:tierA-judge}
 \end{figure}
 
-\paragraph{Propagating calibration uncertainty.} Plug-in Rogan--Gladen intervals ignore finite
-calibration error on $(\hat{\mathrm{se}},\hat{\mathrm{sp}})$. In \texttt{protocol.py}, the
-default \texttt{conservative} mode allocates $\alpha/3$ to each exact Clopper--Pearson interval
-for $(p,\mathrm{se},\mathrm{sp})$; whenever the refusal gate passes
-($J_{\mathrm{lo}}\ge J_{\min}>0$), the Rogan--Gladen map is pole-free and individually monotone
-on the box, so its exact global extrema lie at the $8$ corners (verified against dense grids in
-\texttt{tests/}), guaranteeing finite-sample coverage $\ge 1-\alpha$. Across a $30$-cell Monte
+\paragraph{Propagating calibration uncertainty.} Plug-in Rogan--Gladen intervals that fix
+$(\hat{\mathrm{se}},\hat{\mathrm{sp}})$ ignore finite calibration error. Lee et al.\
+\cite{lee2025} address this via an \emph{asymptotic} adjusted-Wald interval (delta method,
+building on Lang--Reiczigel) that propagates both test and calibration variance, alongside adaptive
+calibration allocation. In \texttt{protocol.py}, the default \texttt{conservative} mode instead
+allocates $\alpha/3$ to each \emph{exact} Clopper--Pearson interval for $(p,\mathrm{se},\mathrm{sp})$;
+whenever the refusal gate passes ($J_{\mathrm{lo}}\ge J_{\min}>0$), the Rogan--Gladen map is
+pole-free and individually monotone on the box, so its exact global extrema lie at the $8$ corners
+(verified against dense grids in \texttt{tests/}), giving non-asymptotic finite-sample coverage
+$\ge 1-\alpha$ paired with the refusal gate and decisiveness reporting. Across a $30$-cell Monte
 Carlo sweep (\texttt{verify\_coverage.py}: $n_{\mathrm{eval}}=200$,
 $n_{\mathrm{cal}}\in\{40,100,250\}$ per class, $\pi\in\{0.05,0.15,0.40,0.64,0.85\}$, good and
-weak judges, $2{,}000$ trials/cell; Figure~\ref{fig:coverage}), plug-in coverage drops as low as
-$68.9\%$, stratified bootstrap dips to $86.8\%$, and the conservative $\alpha/3$ box achieves
-$99.9\%$ worst-case coverage --- intentional \emph{overcoverage} from double conservatism
-(Bonferroni $\alpha/3$ plus exact Clopper--Pearson) --- with $100\%$ refusal on a coin-flip judge
-and mean width $0.14$--$0.29$ for the good judge at $n_{\mathrm{cal}}=250$ per class.
+weak judges, $2{,}000$ trials/cell; Figure~\ref{fig:coverage}), naive fixed-$(\hat{\mathrm{se}},
+\hat{\mathrm{sp}})$ \texttt{plug\_in} coverage drops as low as $68.9\%$ (underscoring why
+Lee et al.'s calibration-error term is essential), stratified bootstrap dips to $86.8\%$, and the
+conservative $\alpha/3$ box achieves $99.9\%$ worst-case coverage --- intentional
+\emph{overcoverage} from double conservatism (Bonferroni $\alpha/3$ plus exact Clopper--Pearson)
+--- with $100\%$ refusal on a coin-flip judge and mean width $0.14$--$0.29$ for the good judge at
+$n_{\mathrm{cal}}=250$ per class.
 
 \begin{figure}[htbp]
 \centering
@@ -189,7 +199,8 @@ Fiedler \cite{fiedler2026} distinguishes \emph{judge-centric} Rogan--Gladen (reu
 models when $(\mathrm{se},\mathrm{sp})$ stays invariant) from \emph{model-centric} PPI++, which
 requires in-domain labels from the target distribution, and proposes cross-model $\Delta J$ as a
 reliability diagnostic; Rizzuto et al.\ \cite{rizzuto2026} likewise flag heterogeneous error rates
-as an open limitation. Using the five Tier-A prevalences ($0.99,0.94,0.89,0.76,0.40$;
+as an open limitation, and Yang et al.\ \cite{yang2026} show empirically that judge replacement
+changes the measurement itself. Using the five Tier-A prevalences ($0.99,0.94,0.89,0.76,0.40$;
 \texttt{compare\_rg\_ppipp.py}, $2{,}000$ trials/bias; Figure~\ref{fig:shift}), three regimes
 separate estimator assumptions from calibration shift:
 \begin{itemize}\itemsep1pt
@@ -353,7 +364,8 @@ JSON export aligned with \cite{rizzuto2026,en18286}), \texttt{verify\_coverage.p
 \texttt{phase1/} (human-gold anchor check), \texttt{tests/}, and \texttt{tier\_b/} (v1 and
 turnkey v2.0 generation, blind gold, dual-judge, and calibrated certification scripts).
 
-\begin{thebibliography}{9}\raggedright\small\setlength{\itemsep}{2pt}
+\clearpage
+\begin{thebibliography}{99}\raggedright\footnotesize\setlength{\itemsep}{1pt}
 \bibitem{auditbench} A.~Sheshadri, A.~Ewart, E.~Kempf, K.~Fronsdal, I.~Gupta, S.~Schrodi, A.~Conmy,
 S.~R.~Bowman, S.~Price, S.~Marks, R.~Wang. \emph{AuditBench: Evaluating Alignment Auditing Techniques
 on Models with Hidden Behaviors.} arXiv:2602.22755, 2026. 56 LoRA organisms on Llama-3.3-70B across
@@ -367,12 +379,39 @@ E.~Ong, C.~Olah, A.~Pearce, F.~Roger, J.~Salle, A.~Shih, M.~Tong, D.~Thomas, K.~
 M.~MacDiarmid, T.~Henighan, E.~Hubinger. \emph{Auditing language models for hidden objectives.}
 arXiv:2503.10965, 2025.
 
+\bibitem{lee2025} C.~Lee, T.~Zeng, J.~Jeong, J.-y.~Sohn, K.~Lee. \emph{How to Correctly Report
+LLM-as-a-Judge Evaluations.} arXiv:2511.21140v4 (31~May 2026; v1 26~Nov 2025).
+
 \bibitem{rizzuto2026} M.~Rizzuto, D.~Rabe, K.~Lam, B.~Lange et al. \emph{From Judge Scores to
 Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.} arXiv:2612.25066v1,
 15~December 2026.
 
 \bibitem{fiedler2026} J.~Fiedler. \emph{Bias and Uncertainty in LLM-as-a-Judge Estimation.}
 arXiv:2605.06939, 7~May 2026.
+
+\bibitem{yang2026} Z.~Yang, Y.~Hou, X.~Yang. \emph{When the Judge Changes, So Does the Measurement:
+Auditing LLM-as-Judge Reliability.} arXiv:2607.08535v1, 9~July 2026.
+
+\bibitem{singh2026} S.~Singh, T.~Linzen, S.~Ravfogel. \emph{Can LLMs Introspect? A Reality Check.}
+arXiv:2605.26242v2 (21~Aug 2026; v1 25~May 2026).
+
+\bibitem{ferrara2026} E.~Ferrara. \emph{Open-Weight Masked Introspection: Measuring What Language
+Models Can Report About Their Own Computation.} arXiv:2608.20569v1, 20~August 2026.
+
+\bibitem{binder2024} F.~J.~Binder, J.~Chua, T.~Korbak et al. \emph{Looking Inward: Language Models
+Can Learn About Themselves by Introspection.} arXiv:2410.13787 (ICLR 2025).
+
+\bibitem{sandbagging} T.~van der Weij et al. \emph{AI Sandbagging: Language Models can Strategically
+Underperform on Evaluations.} arXiv:2406.07358v4 (ICLR 2025).
+
+\bibitem{sleeper} E.~Hubinger, C.~Denison et al. \emph{Sleeper Agents: Training Deceptive LLMs that
+Persist Through Safety Training.} arXiv:2401.05566v3, January 2024.
+
+\bibitem{clymer2024} J.~Clymer, N.~Gabrieli, D.~Krueger, T.~Larsen. \emph{Safety Cases: How to
+Justify the Safety of Advanced AI Systems.} arXiv:2403.10462v2, March 2024.
+
+\bibitem{balesni2024} M.~Balesni, M.~Hobbhahn et al. \emph{Towards evaluations-based safety cases
+for AI scheming.} arXiv:2411.03336v2, November 2024.
 
 \bibitem{openai_sc} OpenAI. \emph{An update on OpenAI's approach to safety cases} (and redacted
 \emph{Internal Model~2 Reinforcement Learning Safety Case}), 22~December 2026.

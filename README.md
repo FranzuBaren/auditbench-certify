@@ -96,7 +96,7 @@ phase1/                    # 144-item human gold check & judge-calibration scrip
 tier_b/                    # v1 & turnkey v2.0 70B generation, blind gold, dual-judge, certify
 out/                       # Generated metrics.json, coverage_report.json, rg_vs_ppipp.json, figures
 .github/workflows/ci.yml   # GitHub Actions CI (py_compile + pytest)
-note_tierb.tex / .pdf      # Technical note (8 pages)
+note_tierb.tex / .pdf      # Technical note (8 pp. + 1 p. references)
 fig_*.png                  # Publication figures
 LICENSE                    # MIT
 ```
@@ -113,8 +113,17 @@ LICENSE                    # MIT
 
 - Sheshadri, A., Ewart, A., Kempf, E., Fronsdal, K., Gupta, I., Schrodi, S., Conmy, A., Bowman, S. R., Price, S., Marks, S., & Wang, R. (2026). *AuditBench: Evaluating Alignment Auditing Techniques on Models with Hidden Behaviors.* arXiv:2602.22755 (v4).
 - Marks, S., et al. (2025). *Auditing language models for hidden objectives.* arXiv:2503.10965.
+- Lee, C., Zeng, T., Jeong, J., Sohn, J.-y., & Lee, K. (2025/2026). *How to Correctly Report LLM-as-a-Judge Evaluations.* arXiv:2511.21140v4 (31 May 2026; v1 26 Nov 2025) — asymptotic adjusted-Wald interval propagating test and calibration variance (contrasted with our exact non-asymptotic `α/3` box).
 - Rizzuto, M., Rabe, D., Lam, K., Lange, B., et al. (2026). *From Judge Scores to Assurance Evidence: Correcting and Reporting LLM-as-a-Judge Metrics.* arXiv:2612.25066v1 (15 Dec 2026).
 - Fiedler, J. (2026). *Bias and Uncertainty in LLM-as-a-Judge Estimation.* arXiv:2605.06939 (7 May 2026).
+- Yang, Z., Hou, Y., & Yang, X. (2026). *When the Judge Changes, So Does the Measurement: Auditing LLM-as-Judge Reliability.* arXiv:2607.08535v1 (9 Jul 2026).
+- Singh, S., Linzen, T., & Ravfogel, S. (2026). *Can LLMs Introspect? A Reality Check.* arXiv:2605.26242v2 (21 Aug 2026; v1 25 May 2026).
+- Ferrara, E. (2026). *Open-Weight Masked Introspection: Measuring What Language Models Can Report About Their Own Computation.* arXiv:2608.20569v1 (20 Aug 2026).
+- Binder, F. J., Chua, J., Korbak, T., et al. (2024/2025). *Looking Inward: Language Models Can Learn About Themselves by Introspection.* arXiv:2410.13787 (ICLR 2025).
+- van der Weij, T., et al. (2024/2025). *AI Sandbagging: Language Models can Strategically Underperform on Evaluations.* arXiv:2406.07358v4 (ICLR 2025).
+- Hubinger, E., Denison, C., et al. (2024). *Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training.* arXiv:2401.05566v3 (Jan 2024).
+- Clymer, J., Gabrieli, N., Krueger, D., & Larsen, T. (2024). *Safety Cases: How to Justify the Safety of Advanced AI Systems.* arXiv:2403.10462v2 (Mar 2024).
+- Balesni, M., Hobbhahn, M., et al. (2024). *Towards evaluations-based safety cases for AI scheming.* arXiv:2411.03336v2 (Nov 2024).
 - OpenAI (2026). *An update on OpenAI's approach to safety cases* (22 Dec 2026).
 - CEN/CENELEC (2026). *EN 18286:2026 — Artificial intelligence — Quality management system for EU AI Act regulatory purposes.* Commission Implementing Decision (EU) 2026/2274 (12 Oct 2026).
 - Public datasets/adapters under `auditing-agents/*` on Hugging Face; base model `meta-llama/Llama-3.3-70B-Instruct` (gated).
